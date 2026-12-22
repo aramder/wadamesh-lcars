@@ -940,11 +940,20 @@ static bool     s_aur_on       = false;   // the aurora is behind every screen (
 static uint8_t  s_bg_kind      = 0xFF;    // Settings > Theme > Background (TOUCH_BG_*); 0xFF: the plain theme
 static bool     s_glass_on     = false;   // cards on pages are glass (styleGlass)
 static bool     s_glass_tiles  = true;    // Settings > Theme > Glass tiles (off: solid tiles and panel), at boot
+#if defined(WADA_LCARS)
+// The LCARS build is black behind every screen: no aurora, colour or picture, so all
+// of their code compiles away (the flash slot is nearly full).
+static constexpr bool bgActive() { return false; }
+#else
 static inline bool bgActive() { return s_bg_kind != 0xFF; }
+#endif
 // A picture behind every screen (the lock screen's JPEG decode and file picker), and the
 // moving aurora. No picture on the 2 MB Heltec V4: a full-screen one is a big share of
 // its PSRAM, which the map tiles already crowd. It keeps the aurora, a colour and none.
-#if defined(HELTEC_LORA_V4_TFT) && !defined(HELTEC_LORA_V4_R8)
+#if defined(WADA_LCARS)
+#define CAP_BG_IMAGE  0
+#define CAP_BG_MOVING 0
+#elif defined(HELTEC_LORA_V4_TFT) && !defined(HELTEC_LORA_V4_R8)
 #define CAP_BG_IMAGE  0
 #define CAP_BG_MOVING 1
 #elif defined(HAS_TDECK_PRO)   // e-paper: no backgrounds at all
@@ -1033,10 +1042,12 @@ static int nameHue(const char* name) {
 #if defined(WADA_LCARS)
 #include "LcarsPalette.h"
 // LCARS: names, rainbow items and their tints come from the Classic palette, not the
-// colour wheel. Red is left out: on LCARS it means alert.
+// colour wheel. Red is left out: on LCARS it means alert. Lilac is left out too: as a
+// sender's name on its own bubble tint it read at 3.8:1 (every colour here is 4.5:1 or
+// better on black and on its tint, checked 2026-12-22).
 static constexpr uint32_t kLcarsNameColors[] = {
   lcars::ORANGE, lcars::AFRICAN_VIOLET, lcars::BLUEY, lcars::BUTTERSCOTCH, lcars::ALMOND,
-  lcars::TRUE_MAUVE, lcars::LILAC, lcars::BARLEY, lcars::ALMOND_CREME, lcars::SUBDUED_SIENNA,
+  lcars::TRUE_MAUVE, lcars::BARLEY, lcars::ALMOND_CREME, lcars::SUBDUED_SIENNA,
 };
 static constexpr int kLcarsNameColorCount = sizeof kLcarsNameColors / sizeof kLcarsNameColors[0];
 #endif
@@ -1190,12 +1201,17 @@ static void lookAdjust(ThemeTokens& t, bool day, bool more, uint8_t style) {
     using namespace lcars;
     t.glow = ORANGE; t.on_glow = BLACK;
     t.bg = BLACK; t.panel = BLACK; t.field = BLACK;
-    t.control = rgbMix(BLACK, DIRTY_MAUVE, 70);  t.control_pressed = rgbMix(BLACK, DIRTY_MAUVE, 130);
+    t.control = rgbMix(BLACK, DIRTY_MAUVE, 70);  t.control_pressed = rgbMix(BLACK, DIRTY_MAUVE, 110);
     t.raised = t.control;                        t.secondary_action = t.control_pressed;
     t.border = LILAC; t.hair = rgbMix(BLACK, LILAC, 60); t.track = rgbMix(BLACK, LILAC, 110);
-    t.text = AFRICAN_VIOLET; t.sub = LILAC; t.tertiary = DUSTY_MAUVE;
-    t.sent_bg = rgbMix(BLACK, DIRTY_MAUVE, 150); t.recv_bg = rgbMix(BLACK, BROWN, 130);
-    t.mention_bg = rgbMix(BLACK, BLUEY, 90);
+    // Contrast (WCAG, checked 2026-12-22): every text tone here reads at 4.5:1 or better
+    // on every dark surface below. Lilac and dusty mauve alone fell to 2.7:1 on the
+    // message and key tints, so the secondary tones lean towards the violet text.
+    t.text = AFRICAN_VIOLET;
+    t.sub = rgbMix(LILAC, AFRICAN_VIOLET, 150);        // #A68FCB, >= 4.9:1
+    t.tertiary = rgbMix(DUSTY_MAUVE, AFRICAN_VIOLET, 130);   // #AC87B8, >= 4.6:1
+    t.sent_bg = rgbMix(BLACK, DIRTY_MAUVE, 110); t.recv_bg = rgbMix(BLACK, BROWN, 100);
+    t.mention_bg = rgbMix(BLACK, BLUEY, 70);
     const uint32_t h[6] = { ORANGE, AFRICAN_VIOLET, BLUEY, BUTTERSCOTCH, ALMOND, TRUE_MAUVE };
     memcpy(t.hue, h, sizeof h);
     t.link = BLUEY;
@@ -1664,6 +1680,41 @@ static std::vector<lv_obj_t*> s_fit_pending;
 static bool s_fit_scheduled = false;
 static lv_obj_t* s_fit_running = nullptr;   // its own events must not queue it again
 
+#if defined(WADA_LCARS)
+// WCAG relative luminance of an 0xRRGGBB colour, and the contrast ratio of two.
+static float lcarsLum(uint32_t rgb) {
+  auto ch = [](uint32_t v) { const float c = v / 255.0f; return c <= 0.03928f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f); };
+  return 0.2126f * ch((rgb >> 16) & 0xFF) + 0.7152f * ch((rgb >> 8) & 0xFF) + 0.0722f * ch(rgb & 0xFF);
+}
+static float lcarsContrast(uint32_t a, uint32_t b) {
+  const float la = lcarsLum(a), lb = lcarsLum(b);
+  return (LV_MAX(la, lb) + 0.05f) / (LV_MIN(la, lb) + 0.05f);
+}
+static inline uint32_t lcarsRgb(lv_color_t c) { return lv_color_to32(c) & 0xFFFFFFu; }
+// LCARS fills buttons with light Classic colours, but many captions set their own
+// (light) text colour after styleButton(): violet on butterscotch is all but unreadable.
+// Every label in the button (two levels: caption and icon rows) that falls below WCAG AA
+// for normal text (4.5:1) against the button's fill turns black or white, whichever
+// contrasts more. Runs in the deferred fit pass, once the builder has set final colours.
+static void lcarsEnsureContrast(lv_obj_t* btn) {
+  if (!lcarsOn() || !btn) return;
+  if (lv_obj_get_style_bg_opa(btn, LV_PART_MAIN) < LV_OPA_50) return;   // see-through: not a fill to read on
+  const uint32_t bg = lcarsRgb(lv_obj_get_style_bg_color(btn, LV_PART_MAIN));
+  auto fix = [&](lv_obj_t* o) {
+    if (!lv_obj_check_type(o, &lv_label_class)) return;
+    const uint32_t fg = lcarsRgb(lv_obj_get_style_text_color(o, LV_PART_MAIN));
+    if (lcarsContrast(fg, bg) >= 4.5f) return;
+    const bool black = lcarsContrast(0x000000u, bg) >= lcarsContrast(0xFFFFFFu, bg);
+    lv_obj_set_style_text_color(o, black ? lv_color_black() : lv_color_white(), LV_PART_MAIN);
+  };
+  for (uint32_t i = 0; i < lv_obj_get_child_cnt(btn); ++i) {
+    lv_obj_t* c = lv_obj_get_child(btn, i);
+    fix(c);
+    for (uint32_t k = 0; k < lv_obj_get_child_cnt(c); ++k) fix(lv_obj_get_child(c, k));
+  }
+}
+#endif
+
 static void uiFitButtonsRun(void*) {
   s_fit_scheduled = false;
   std::vector<lv_obj_t*> batch;
@@ -1673,6 +1724,9 @@ static void uiFitButtonsRun(void*) {
     s_fit_running = btn;
     lv_obj_update_layout(btn);   // a just-built button has no size until its layout runs
     uiFitButtonCaption(btn);
+#if defined(WADA_LCARS)
+    lcarsEnsureContrast(btn);
+#endif
     s_fit_running = nullptr;
   }
 }
@@ -3226,8 +3280,24 @@ static inline bool sbTwoRow() {
   return false;
 #endif
 }
-#if defined(HELTEC_LORA_V4_R8)
+#if defined(HELTEC_LORA_V4_R8) || defined(WADA_LCARS)
 static void r8ResizeContentBelowStatusBar(lv_coord_t top);
+#endif
+#if defined(WADA_LCARS)
+// Pages and sheets are top-layer objects placed at STATUSBAR_H and usually created after
+// the bar (often just after they make it tall), so they paint over a tall header. Keep
+// the elbow and the bar above them while the header is tall: content scrolled up then
+// goes under the header. Called when the bar changes height and on every bar update;
+// it only reorders when something has been opened over the bar.
+static void lcarsRaiseHeader() {
+  if (!lcarsOn() || !s_statusbar_tall || !s_lcars_elbow || !g_statusbar.root) return;
+  lv_obj_t* layer = lv_obj_get_parent(g_statusbar.root);
+  const uint32_t n = lv_obj_get_child_cnt(layer);
+  if (n >= 2 && (lv_obj_get_child(layer, n - 1) != g_statusbar.root || lv_obj_get_child(layer, n - 2) != s_lcars_elbow)) {
+    lv_obj_move_foreground(s_lcars_elbow);
+    lv_obj_move_foreground(g_statusbar.root);
+  }
+}
 #endif
 static void statusBarSetTall(bool tall) {
 #if defined(HAS_TDECK_PRO)
@@ -3246,6 +3316,11 @@ static void statusBarSetTall(bool tall) {
   // The elbow grows with the bar: its column runs down a tall header and the arm
   // moves to the header's bottom edge, between it and the page.
   if (s_lcars_elbow) lv_obj_set_height(s_lcars_elbow, tall ? (lv_coord_t)(STATUSBAR_H * 2) : STATUSBAR_H);
+  // The tall header is solid (no glass row), so the tabs move below it, as on the
+  // V4-R8: settings pages and lists then scroll, and show their scrollbar, under the
+  // header instead of behind it.
+  if (lcarsOn()) r8ResizeContentBelowStatusBar(tall ? (lv_coord_t)(STATUSBAR_H * 2) : STATUSBAR_H);
+  lcarsRaiseHeader();
 #endif
 #if defined(HELTEC_LORA_V4_R8)
   // R8 portrait mapping is identity, but a tall clickable bar used to cover the
@@ -3263,6 +3338,9 @@ void reserveTileFetchStack();   // fwd: claim the worker stack before Wi-Fi eats
 // modules (SnakeGame) build the same page as the in-file tool
 // pages instead of hand-rolling it against a hardcoded bar height.
 lv_coord_t appPageContentTop() {
+#if defined(WADA_LCARS)
+  if (lcarsOn()) return (lv_coord_t)(STATUSBAR_H * 2);   // below the solid tall header, as the R8
+#endif
 #if defined(HELTEC_LORA_V4_R8)
   // appPageCreateRoot() runs before appPageBegin(), so reserve the height the
   // latter is about to activate rather than reading the current one-row state.
@@ -4786,7 +4864,7 @@ static bool tabBarChildPosForCell(int i, lv_coord_t w, lv_coord_t h, lv_coord_t*
   return true;
 }
 
-#if defined(HELTEC_LORA_V4_R8)
+#if defined(HELTEC_LORA_V4_R8) || defined(WADA_LCARS)   // LCARS: its tall header is solid too
 static void r8ResizeContentBelowStatusBar(lv_coord_t top) {
   if (!g_lv.tabview) return;
   lv_obj_set_pos(g_lv.tabview, 0, top);
@@ -5751,6 +5829,10 @@ static void styleSurface(lv_obj_t* obj, uint32_t bg, lv_coord_t radius = 10) {
   lv_obj_set_style_bg_color(obj, lv_color_hex(bg), LV_PART_MAIN);
   lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN);
   lv_obj_set_style_radius(obj, radius, LV_PART_MAIN);
+  // LCARS: a border set on this surface later is drawn after its children, so content
+  // scrolled to the edge of a card (the battery chart, long sheets) is cut at the outline
+  // instead of drawing over it. Cards that do not scroll look the same either way.
+  if (lcarsOn()) lv_obj_set_style_border_post(obj, true, LV_PART_MAIN);
 }
 
 static void styleCard(lv_obj_t* obj) {
@@ -58269,7 +58351,7 @@ static void bgTheme() {
   // Glass tiles off: the background stays, but every card, Home widget and control panel
   // tile is the solid panel colour, as before the aurora (ljh08ralith liked that look).
   s_glass_tiles = touchPrefsGetGlassTiles() && !s_ui_muted;
-#if !defined(HAS_TDECK_PRO)
+#if !defined(HAS_TDECK_PRO) && !defined(WADA_LCARS)   // LCARS: black, like the e-paper (bgActive() above)
   if (s_theme_high_contrast) return;
   s_bg_kind = s_ui_muted ? TOUCH_BG_NONE : touchPrefsGetBackground();
 #if defined(DOC_CAPTURE) && defined(DOC_BG)
@@ -67750,6 +67832,10 @@ static void buildGlobalStatusBar() {
     lv_obj_clear_flag(elbow, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(elbow, lv_disp_get_hor_res(nullptr), STATUSBAR_H);
     lv_obj_set_pos(elbow, 0, 0);
+    // Solid black under the shapes: nothing scrolled under the header shows through the
+    // gaps between the column, the fillet and the bar.
+    lv_obj_set_style_bg_color(elbow, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(elbow, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_add_event_cb(elbow, lcarsElbowDrawCb, LV_EVENT_DRAW_MAIN, nullptr);
     s_lcars_elbow = elbow;
   }
@@ -68987,6 +69073,9 @@ static void updateGlobalStatusBar() {
     const bool want_tall_eff = want_tall;
 #endif
     if (want_tall_eff != s_statusbar_tall) statusBarSetTall(want_tall_eff);
+#if defined(WADA_LCARS)
+    lcarsRaiseHeader();   // a page built after the bar went tall sits over it
+#endif
 #if CAP_ROUND_CORNERS
     // One row everywhere except an open chat, whose title + subtitle header is taller.
     if (chat_open != s_round_chat_bar) {
@@ -69003,7 +69092,7 @@ static void updateGlobalStatusBar() {
     // page over the chat, so the bar goes SOLID (no glass revealing the chat behind it).
     // The round panel keeps a solid bar because there is no doubled lower row;
     // T-Deck Pro also stays solid because its monochrome e-paper cannot render glass.
-  #if defined(HAS_TDECK_PRO)
+  #if defined(HAS_TDECK_PRO) || defined(WADA_LCARS)   // LCARS: the header is a solid block over the page
     const bool fade_active = false;
   #else
     // An open conversation keeps its bar solid too: the subtitle sits low in the
@@ -75545,7 +75634,7 @@ static void applyColorLook(bool more, uint8_t style, bool rainbow) {
     COLOR_CHAT_META = t.sub;
     // The accent roles ThemeTokens does not carry (keyboard keys, outlined accent
     // buttons): the stock teal otherwise.
-    COLOR_ACCENT_SURFACE = rgbMix(0x000000u, lcars::DIRTY_MAUVE, 120);
+    COLOR_ACCENT_SURFACE = rgbMix(0x000000u, lcars::DIRTY_MAUVE, 100);   // violet keys at 7.0:1
     COLOR_ACCENT_BORDER  = lcars::ORANGE;
   }
 #endif
@@ -77290,6 +77379,9 @@ static void buildThemeSettings() {
   // in the accent's colours (all of them with Taste the rainbow); a colour of your own;
   // a picture; or none (the plain theme: black, or its light page by day). A colour or a
   // picture is kept dark (light by day) enough to read over.
+#if defined(WADA_LCARS)
+  if (false)   // LCARS build: always black, so no Background section (bgActive() is false)
+#endif
   {
     lv_obj_t* c = themeSection("Background");
     const lv_coord_t cw = s_settings_content_w;

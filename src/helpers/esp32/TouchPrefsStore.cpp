@@ -2719,7 +2719,11 @@ bool touchPrefsGetMoreColors() { if (!s_begun) touchPrefsBegin(); return s_prefs
 void touchPrefsSetMoreColors(bool on) { if (!s_begun) touchPrefsBegin(); prefsPutUChar("col_more", on ? 1 : 0); }
 uint8_t touchPrefsGetColorStyle() {
   if (!s_begun) touchPrefsBegin();
+#if defined(WADA_LCARS)
+  const uint8_t v = s_prefs.getUChar("col_style", TOUCH_LOOK_LCARS);   // the skin's own look until one is picked
+#else
   const uint8_t v = s_prefs.getUChar("col_style", TOUCH_LOOK_REGULAR);
+#endif
   return v > TOUCH_LOOK_MAX ? TOUCH_LOOK_REGULAR : v;
 }
 void touchPrefsSetColorStyle(uint8_t style) { if (!s_begun) touchPrefsBegin(); prefsPutUChar("col_style", style > TOUCH_LOOK_MAX ? TOUCH_LOOK_REGULAR : style); }

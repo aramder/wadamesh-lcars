@@ -815,7 +815,10 @@ constexpr uint8_t TOUCH_LOOK_REGULAR = 0;
 constexpr uint8_t TOUCH_LOOK_NEON    = 1;
 constexpr uint8_t TOUCH_LOOK_PASTEL  = 2;
 constexpr uint8_t TOUCH_LOOK_PHOSPHOR = 3;   // green-on-black terminal (Cardputer Zero build only)
-#if defined(WADA_ZERO)
+constexpr uint8_t TOUCH_LOOK_LCARS = 4;      // LCARS Classic (WADA_LCARS build only); 3 stays Phosphor's
+#if defined(WADA_LCARS)
+constexpr uint8_t TOUCH_LOOK_MAX = TOUCH_LOOK_LCARS;
+#elif defined(WADA_ZERO)
 constexpr uint8_t TOUCH_LOOK_MAX = TOUCH_LOOK_PHOSPHOR;
 #else
 constexpr uint8_t TOUCH_LOOK_MAX = TOUCH_LOOK_PASTEL;

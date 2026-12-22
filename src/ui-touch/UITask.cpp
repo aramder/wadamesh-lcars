@@ -1063,6 +1063,9 @@ static uint32_t lookRainbowFor(int i, int n, bool day, uint8_t style) {
 }
 static uint32_t lookRainbow(int i, int n) { return lookRainbowFor(i, n, s_theme_day, s_look_style); }
 
+#if defined(WADA_LCARS)
+#include "LcarsPalette.h"
+#endif
 static void lookAdjust(ThemeTokens& t, bool day, bool more, uint8_t style) {
   // Calm: the redesign's own section colours.
   t.hue[HUE_MSG] = t.glow;  t.hue[HUE_PEOPLE] = t.glow;  t.hue[HUE_PLACE] = t.info;
@@ -1084,6 +1087,29 @@ static void lookAdjust(ThemeTokens& t, bool day, bool more, uint8_t style) {
     t.link = 0x7CFF95;
     t.tint = 18;
     t.info = 0x2FE0C0; t.ok = 0x39FF6A; t.warn = 0xFFB000;
+    return;
+  }
+#endif
+#if defined(WADA_LCARS)
+  if (style == TOUCH_LOOK_LCARS) {
+    // LCARS Classic (LcarsPalette.h): colour on black, day or night, as Phosphor.
+    // Stage 1 is colour only. Controls stay dark with light text until the chrome
+    // stage restyles buttons as solid pills with black text; borders stay lilac
+    // so cards keep an edge until then.
+    using namespace lcars;
+    t.glow = ORANGE; t.on_glow = BLACK;
+    t.bg = BLACK; t.panel = BLACK; t.field = BLACK;
+    t.control = rgbMix(BLACK, DIRTY_MAUVE, 70);  t.control_pressed = rgbMix(BLACK, DIRTY_MAUVE, 130);
+    t.raised = t.control;                        t.secondary_action = t.control_pressed;
+    t.border = LILAC; t.hair = rgbMix(BLACK, LILAC, 60); t.track = rgbMix(BLACK, LILAC, 110);
+    t.text = AFRICAN_VIOLET; t.sub = LILAC; t.tertiary = DUSTY_MAUVE;
+    t.sent_bg = rgbMix(BLACK, DIRTY_MAUVE, 150); t.recv_bg = rgbMix(BLACK, BROWN, 130);
+    t.mention_bg = rgbMix(BLACK, BLUEY, 90);
+    const uint32_t h[6] = { ORANGE, AFRICAN_VIOLET, BLUEY, BUTTERSCOTCH, ALMOND, TRUE_MAUVE };
+    memcpy(t.hue, h, sizeof h);
+    t.link = BLUEY;
+    t.tint = 40;
+    t.info = BLUEY; t.ok = BLUEY; t.warn = BARLEY;
     return;
   }
 #endif
@@ -48411,7 +48437,8 @@ static void settingsCatValue(int c, char* out, size_t cap) {
       if (s_theme_high_contrast)  snprintf(out, cap, "%s", TR("High contrast"));
       else if (s_look_rainbow)    snprintf(out, cap, "%s", TR("Rainbow"));
       else if (s_look_more)       snprintf(out, cap, "%s", s_look_style == TOUCH_LOOK_NEON ? TR("Neon")
-                                                         : s_look_style == TOUCH_LOOK_PASTEL ? TR("Pastel") : TR("Regular"));
+                                                         : s_look_style == TOUCH_LOOK_PASTEL ? TR("Pastel")
+                                                         : s_look_style == TOUCH_LOOK_LCARS ? "LCARS" : TR("Regular"));
       else                        snprintf(out, cap, "%s", s_theme_day ? TR("Day") : TR("Night"));
       break;
 #endif
@@ -48528,7 +48555,8 @@ static bool fixedSettingsCatValue(int c, char* out, size_t cap, bool group) {
       if (s_theme_high_contrast) look = TR("High contrast");
       else if (s_look_rainbow)   look = TR("Rainbow");
       else if (s_look_more)      look = s_look_style == TOUCH_LOOK_NEON ? TR("Neon")
-                                       : s_look_style == TOUCH_LOOK_PASTEL ? TR("Pastel") : TR("Regular");
+                                       : s_look_style == TOUCH_LOOK_PASTEL ? TR("Pastel")
+                                       : s_look_style == TOUCH_LOOK_LCARS ? "LCARS" : TR("Regular");
       if (group || !look) status = mode;
       else snprintf(out, cap, "%s · %s", mode, look);
       break;
@@ -75212,6 +75240,17 @@ static void applyColorLook(bool more, uint8_t style, bool rainbow) {
     COLOR_ACCENT_PRESS = accentDarken(COLOR_ACCENT, 65);
   }
   COLOR_ON_GLOW = t.on_glow;
+#if defined(WADA_LCARS)
+  if (s_look_style == TOUCH_LOOK_LCARS) {
+    // LCARS fills are the full Classic colour with black text: skip the readability
+    // clamp, which is for light text on the accent.
+    COLOR_ACCENT = t.glow;
+    COLOR_ACCENT_PRESS = lcars::ALMOND_CREME;
+    COLOR_ON_ACCENT = t.on_glow;
+    COLOR_CHAT_TEXT = t.text;
+    COLOR_CHAT_META = t.sub;
+  }
+#endif
   COLOR_STATUS_OK = COLOR_GLOW;
   COLOR_STATUS_OK_PRESSED = COLOR_ACCENT_PRESS;
   COLOR_ON_STATUS_OK = COLOR_ON_GLOW;
@@ -76906,10 +76945,21 @@ static void buildThemeSettings() {
     lv_obj_set_size(row, cw, LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(row, SC(6), LV_PART_MAIN);
-    static const char* const kStyleNames[4] = { "Regular", "Neon", "Pastel", "Phosphor" };
-    const int n_styles = TOUCH_LOOK_MAX + 1;
+    static const char* const kStyleNames[5] = { "Regular", "Neon", "Pastel", "Phosphor", "LCARS" };
+    // Phosphor (3) exists only on the Cardputer Zero; a build whose range reaches past it
+    // (WADA_LCARS) leaves its slot empty, and the refresh skips null tiles.
+    auto styleShown = [](int i) {
+#if defined(WADA_ZERO)
+      (void)i; return true;
+#else
+      return i != TOUCH_LOOK_PHOSPHOR;
+#endif
+    };
+    int n_styles = 0;
+    for (int i = 0; i <= TOUCH_LOOK_MAX; ++i) n_styles += styleShown(i) ? 1 : 0;
     const lv_coord_t tw = (cw - (n_styles - 1) * SC(6)) / n_styles;
-    for (int i = 0; i < n_styles; ++i) {
+    for (int i = 0; i <= TOUCH_LOOK_MAX; ++i) {
+      if (!styleShown(i)) continue;
       lv_obj_t* b = themeChoiceTile(row, tw, TR(kStyleNames[i]), themeStyleCb, (uintptr_t)i);
       lv_obj_t* pic = lv_obj_get_child(b, 0);
       for (int k = 0; k < 3; ++k) {

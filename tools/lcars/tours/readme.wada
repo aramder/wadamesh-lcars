@@ -1,0 +1,24 @@
+# README screenshots, part 1. Run from a FRESH data dir (sim-run.sh with a new DATA_DIR):
+# the first boot shows the setup wizard, which the first tap skips, and the demo plays
+# its history. Coordinates are 320x240 canvas pixels; the LCARS sidebar cells are at
+# x=18: Chats y=50, Contacts y=90, Home y=130, Map y=175, Settings y=210.
+# Commands: wait MS | tap X Y | hold X Y [MS] | drag X0 Y0 X1 Y1 [MS] | wheel X Y DY
+#           | type TEXT | key NAME | shot NAME | quit
+wait 5000
+tap 60 162
+# long wait: the demo's "New contact" toasts pass before the Home shot
+wait 12000
+shot sim-home
+tap 18 50
+wait 3000
+shot sim-chats
+# the Data thread is the second row
+tap 200 128
+wait 3500
+shot sim-data
+key esc
+wait 2500
+tap 18 210
+wait 3000
+shot sim-settings
+quit

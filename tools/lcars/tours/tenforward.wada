@@ -1,0 +1,17 @@
+# README screenshots, part 2: the Ten Forward room. Run on the SAME data dir right after
+# readme.wada. A conversation opens at its first unread message the first time and at
+# its newest message after that, so the scroll needed depends on what was opened before.
+# Dragging DOWN (y grows) scrolls a conversation towards older messages; dragging UP
+# scrolls towards newer ones. Expect to adjust the last drag by eye.
+wait 8000
+tap 18 50
+wait 2500
+# scroll the chat list so Ten Forward's row is on screen, then open it
+drag 200 210 200 100 600
+wait 2000
+tap 200 178
+wait 3500
+drag 160 115 160 175 600
+wait 2000
+shot sim-tenforward
+quit

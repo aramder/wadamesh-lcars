@@ -6,6 +6,10 @@ This is an unofficial fan fork. Everything that isn't the skin (the mesh, chat, 
 
 Please report problems with this skin here, not upstream.
 
+<p align="center"><img src="docs/screenshots/home.png" alt="wadamesh-lcars Home screen on a T-Deck Plus" width="640"></p>
+
+<p align="center">Home on a T-Deck Plus with the stage 1 colors. The background is a wallpaper image set in Settings > Theme, not part of the skin.</p>
+
 ## What's different in this fork
 
 - An LCARS look in Settings > Theme, built on the LCARS Classic color palette from [TheLCARS.com](https://www.thelcars.com). It's the default on this build. Use it with the Night mode.

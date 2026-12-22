@@ -4,7 +4,7 @@
 /*******************************************************************************
  * Size: 32 px
  * Bpp: 4
- * Opts: --bpp 4 --size 32 --format lvgl --font C:/Users/aramder/AppData/Local/Temp/wadamesh-lcars-fonts.pIiiTn/Antonio-Regular.ttf -r 0x30-0x3A --no-compress --lv-font-name lcars_clock_32 -o C:/Users/aramder/AppData/Local/Temp/wadamesh-lcars-fonts.pIiiTn/lcars_clock_32.c
+ * Opts: --bpp 4 --size 32 --format lvgl --font Antonio-Regular.ttf -r 0x30-0x3A --no-compress --lv-font-name lcars_clock_32 -o lcars_clock_32.c
  ******************************************************************************/
 
 #if 1

@@ -4,7 +4,7 @@
 /*******************************************************************************
  * Size: 12 px
  * Bpp: 4
- * Opts: --bpp 4 --size 12 --format lvgl --font C:/Users/aramder/AppData/Local/Temp/wadamesh-lcars-fonts.njn0de/Antonio-Regular.ttf -r 0x20-0x7E,0xA0-0xFF,0x2013-0x2014,0x2018-0x201D,0x2022,0x2026 --lv-font-name lcars_font_12 -o C:/Users/aramder/AppData/Local/Temp/wadamesh-lcars-fonts.njn0de/lcars_font_12.c
+ * Opts: --bpp 4 --size 12 --format lvgl --font Antonio-Regular.ttf -r 0x20-0x7E,0xA0-0xFF,0x2013-0x2014,0x2018-0x201D,0x2022,0x2026 --lv-font-name lcars_font_12 -o lcars_font_12.c
  ******************************************************************************/
 
 #if 1

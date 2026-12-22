@@ -4,7 +4,7 @@
 /*******************************************************************************
  * Size: 40 px
  * Bpp: 4
- * Opts: --bpp 4 --size 40 --format lvgl --font C:/Users/aramder/AppData/Local/Temp/wadamesh-lcars-fonts.njn0de/Antonio-Regular.ttf -r 0x30-0x3A --no-compress --lv-font-name lcars_clock_40 -o C:/Users/aramder/AppData/Local/Temp/wadamesh-lcars-fonts.njn0de/lcars_clock_40.c
+ * Opts: --bpp 4 --size 40 --format lvgl --font Antonio-Regular.ttf -r 0x30-0x3A --no-compress --lv-font-name lcars_clock_40 -o lcars_clock_40.c
  ******************************************************************************/
 
 #if 1

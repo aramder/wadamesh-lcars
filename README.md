@@ -9,10 +9,12 @@ Please report problems with this skin here, not upstream.
 | Home | Chats |
 |:---:|:---:|
 | <img src="docs/screenshots/sim-home.png" alt="Home widgets" width="320"> | <img src="docs/screenshots/sim-chats.png" alt="Chats list" width="320"> |
-| Conversation | Settings |
-| <img src="docs/screenshots/sim-conversation.png" alt="A channel conversation" width="320"> | <img src="docs/screenshots/sim-settings.png" alt="Settings" width="320"> |
+| A direct message | A room |
+| <img src="docs/screenshots/sim-data.png" alt="A conversation with Data" width="320"> | <img src="docs/screenshots/sim-tenforward.png" alt="The Ten Forward room" width="320"> |
+| Settings | A settings page |
+| <img src="docs/screenshots/sim-settings.png" alt="Settings" width="320"> | <img src="docs/screenshots/sim-device.png" alt="The Device settings page" width="320"> |
 
-Captured at the T-Deck's 320x240 in the desktop simulator (below), on upstream's demo network. The letters on the sidebar are keyboard shortcuts, shown because the simulator counts the PC keyboard as an external one.
+Captured at the T-Deck's 320x240 in the desktop simulator (below). In the LCARS build the simulator's demo network is crewed by the Enterprise-D (`web/mesh/DemoBackend.cpp`).
 
 ## What's different in this fork
 
@@ -31,8 +33,8 @@ The firmware underneath is otherwise unchanged. The skin lives in `src/ui-touch/
 | Stage | What | State |
 |---|---|---|
 | 1 | LCARS colors across the existing UI | Done, running on a T-Deck Plus |
-| 2 | LCARS frame: elbow, colored sidebar, pill buttons, condensed type | Done in the simulator; not yet checked on the device |
-| 3 | LCARS layouts for Home, chats and settings | In progress: Home widgets, Settings groups and the clocks are done |
+| 2 | LCARS frame: elbow, colored sidebar, pill buttons, condensed type | Done, running on a T-Deck Plus |
+| 3 | LCARS layouts for Home, chats and settings | In progress: Home widgets, Settings groups, messages, page headers, the map and the clocks are done |
 
 Supported hardware: LilyGo T-Deck and T-Deck Plus only. Other wadamesh boards don't build with the skin.
 

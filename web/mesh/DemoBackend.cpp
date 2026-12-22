@@ -32,10 +32,76 @@ namespace {
 // demo.py: self node (Amsterdam centre) + radio. With the visitor's location (the web
 // board's GPS, once allowed) the whole neighbourhood moves there, same offsets, so the
 // map and the distances look like a real mesh around them (kept for the next visit).
+struct DemoContact { const char* name; uint8_t type; bool fav; bool direct; uint32_t age_s; double dlat, dlon; };
+struct DemoDiscovered { const char* name; uint8_t type; uint8_t path_len; uint32_t age_s; double dlat, dlon; };
+struct DemoMsg { const char* thread; bool out; const char* sender; const char* text; uint8_t path; int8_t snr; int8_t rssi; };
+
+#if defined(WADA_LCARS)
+// The LCARS skin's demo (README screenshots): the Enterprise-D crew around Starfleet
+// Headquarters, with the same shape as the stock cast below (a favourite, a repeater, a
+// room, a stale node, heard-not-added nodes, a DM history, live Public chatter).
+const int32_t SELF_LAT = 37798900, SELF_LON = -122466200;   // Starfleet HQ, the Presidio
+const char* NODE_NAME = "USS Enterprise";
+#define DEMO_REPEATER "Starbase 74 Relay"
+#define DEMO_ROOM     "Ten Forward"
+#define DEMO_CHANNEL2 "#red-alert"
+const DemoContact k_contacts[] = {
+  {"Data",              ADV_TYPE_CHAT,     true,  true,  95,        0.021, -0.015},
+  {"Geordi",            ADV_TYPE_CHAT,     false, false, 1500,     -0.034,  0.052},
+  {"Worf",              ADV_TYPE_CHAT,     false, true,  320,       0.0,    0.0},
+  {DEMO_REPEATER,       ADV_TYPE_REPEATER, false, false, 210,       0.145,  0.088},
+  {DEMO_ROOM,           ADV_TYPE_ROOM,     false, false, 640,      -0.011,  0.031},
+  {"Picard",            ADV_TYPE_CHAT,     false, false, 18000,     0.0,    0.0},
+  {"Troi",              ADV_TYPE_CHAT,     false, true,  86400 * 3, -0.062, -0.044},
+  {"Wesley",            ADV_TYPE_CHAT,     false, false, 86400 * 9, 0.0,    0.0},   // away at the Academy
+};
+const DemoDiscovered k_discovered[] = {
+  {"Barclay",        ADV_TYPE_CHAT,     2, 140,  0.012,  0.077},
+  {"Risa Relay",     ADV_TYPE_REPEATER, 1, 380,  0.191, -0.02},
+  {"Q",              ADV_TYPE_CHAT,     3, 900, -0.008,  0.006},
+  {"Ro Laren",       ADV_TYPE_CHAT,     2, 2600, 0.0,    0.0},
+};
+const DemoMsg k_history[] = {
+  {"Data", false, nullptr, "Good morning. A diagnostic shows 98.2 percent of the mesh nominal.", 0, 8, -64},
+  {"Data", true,  nullptr, "Thanks, Data. And the other 1.8?", 0, 0, 0},
+  {"Data", false, nullptr, "Commander Riker's node. It has been on Do Not Disturb since we reached Risa.", 0, 7, -66},
+  {"Data", true,  nullptr, "Of course it has.", 0, 0, 0},
+  {"Data", false, nullptr, "I do not understand why that is amusing.", 0, 9, -61},
+  {"Geordi", false, nullptr, "Rerouted the relay through the main deflector. Range is up 40 percent.", 2, 2, -98},
+  {"Geordi", true,  nullptr, "Is there anything you can't fix with the deflector?", 2, 0, 0},
+  {"Geordi", false, nullptr, "Not yet. Ping me once Starbase 74 picks you up.", 2, 1, -101},
+  {"Geordi", true,  nullptr, "Will do \xF0\x9F\x91\x8D", 2, 0, 0},
+  {"Worf", true,  nullptr, "Map tiles are caching fine on the new build.", 0, 0, 0},
+  {"Worf", false, nullptr, "Acceptable. I will chart the patrol routes.", 0, 6, -70},
+  {"Worf", true,  nullptr, "Sending you my GPS pin now.", 0, 0, 0},
+  {"Worf", false, nullptr, "It did not arrive. Today is NOT a good day for packet loss.", 0, 5, -72},
+  {DEMO_ROOM, false, "Geordi", "First round in Ten Forward is on me tonight.", 1, 3, -92},
+  {DEMO_ROOM, false, "Riker",  "Can't make it. Shore leave on Risa extended, and my horga'hn is on display.", 1, 7, -68},
+  {DEMO_ROOM, false, "Data",   "Also, Commander, holodeck 3 reports you have booked it for fourteen hours. Alone.", 0, 8, -63},
+  {DEMO_ROOM, false, "Worf",   "Disgusting.", 1, 4, -88},
+  {"#Public", false, nullptr, "Starbase 74 Relay: back online after the ion storm, all good.", 1, 4, -90},
+  {"#Public", false, nullptr, "Picard: Mesh status report at 0800. Make it so.", 2, 2, -97},
+};
+const char* k_public_chatter[] = {
+  "Data: testing from the holodeck, 2 hops",
+  "Geordi: warp core at 85% and climbing",
+  "Barclay: is there a, um, meetup this month?",
+  "Riker: Risa link is solid today. No complaints here.",
+  "Worf: new antenna on the battle bridge, report how I sound",
+};
+const char* k_replies[] = {
+  "Acknowledged.",
+  "Make it so.",
+  "Engage \xF0\x9F\x91\x8C",
+  "Received loud and clear, Number One.",
+};
+#else
 const int32_t SELF_LAT = 52372800, SELF_LON = 4893400;
 const char* NODE_NAME = "Kaj T-Deck";
+#define DEMO_REPEATER "Hilltop Repeater"
+#define DEMO_ROOM     "Harbor Room"
+#define DEMO_CHANNEL2 "#emergency"
 
-struct DemoContact { const char* name; uint8_t type; bool fav; bool direct; uint32_t age_s; double dlat, dlon; };
 const DemoContact k_contacts[] = {
   {"Sanne",            ADV_TYPE_CHAT,     true,  true,  95,        0.021, -0.015},
   {"Diego",            ADV_TYPE_CHAT,     false, false, 1500,     -0.034,  0.052},
@@ -46,7 +112,6 @@ const DemoContact k_contacts[] = {
   {"Femke",            ADV_TYPE_CHAT,     false, true,  86400 * 3, -0.062, -0.044},
   {"Old Node",         ADV_TYPE_CHAT,     false, false, 86400 * 9, 0.0,    0.0},
 };
-struct DemoDiscovered { const char* name; uint8_t type; uint8_t path_len; uint32_t age_s; double dlat, dlon; };
 const DemoDiscovered k_discovered[] = {
   {"Lars",           ADV_TYPE_CHAT,     2, 140,  0.012,  0.077},
   {"Ridge Repeater", ADV_TYPE_REPEATER, 1, 380,  0.191, -0.02},
@@ -54,7 +119,6 @@ const DemoDiscovered k_discovered[] = {
   {"Yuki",           ADV_TYPE_CHAT,     2, 2600, 0.0,    0.0},
 };
 // demo.py _MESSAGES, oldest first. out=true: sent by this node (from the "phone app").
-struct DemoMsg { const char* thread; bool out; const char* sender; const char* text; uint8_t path; int8_t snr; int8_t rssi; };
 const DemoMsg k_history[] = {
   {"Sanne", false, nullptr, "Morning! You around for the hike this weekend?", 0, 8, -64},
   {"Sanne", true,  nullptr, "Yeah! Saturday works. Meshing the whole way up.", 0, 0, 0},
@@ -91,6 +155,7 @@ const char* k_replies[] = {
   "Sounds good \xF0\x9F\x91\x8C",
   "Received loud and clear.",
 };
+#endif  // WADA_LCARS
 
 // A stable public key per name: sha256("wadamesh-demo:" + name). Not a real keypair,
 // which is fine: the demo never encrypts.
@@ -154,7 +219,7 @@ public:
       }
     }
     addChannel(0, "Public", nullptr);
-    addChannel(1, "#emergency", "#emergency");
+    addChannel(1, DEMO_CHANNEL2, DEMO_CHANNEL2);
   }
 
   void loop(uint32_t now_ms) override {
@@ -430,7 +495,7 @@ private:
         else if (c == "clock") out = "> the repeater's clock matches yours";
         else if (c.rfind("get ", 0) == 0) {
           const std::string k = c.substr(4);
-          out = k == "name" ? "> Hilltop Repeater" : k == "radio" ? "> 869.525,250.0,11,5"
+          out = k == "name" ? "> " DEMO_REPEATER : k == "radio" ? "> 869.525,250.0,11,5"
               : k == "tx" ? "> 22" : k == "advert.interval" ? "> 120" : k == "flood.max" ? "> 64"
               : k == "repeat" ? "> on" : k == "owner.info" ? "> Run by the demo club" : "> (demo) " + k;
         } else if (c.rfind("set ", 0) == 0) out = "OK";
@@ -450,7 +515,11 @@ private:
     switch (ql ? q[0] : 0) {
       case 0x06: {   // GET_NEIGHBOURS: count at [2], offset [3..4], prefix length [6]
         const uint8_t plen = (ql > 6 && q[6] >= 1 && q[6] <= 8) ? q[6] : 4;
+#if defined(WADA_LCARS)
+        static const char* const kNb[] = { "Data", "Geordi", "Risa Relay", DEMO_ROOM, "Barclay", "Troi" };
+#else
         static const char* const kNb[] = { "Sanne", "Diego", "Ridge Repeater", "Harbor Room", "Lars", "Femke" };
+#endif
         static const uint32_t kAgo[] = { 95, 1500, 380, 640, 140, 3 * 86400 };
         static const int8_t kSnr[] = { 34, 10, 22, -6, 14, -18 };
         const int n = 6;
@@ -464,7 +533,7 @@ private:
         break;
       }
       case 0x05: {   // GET_ACCESS_LIST: 6-byte prefix + permissions
-        static const char* const kAcl[] = { NODE_NAME, "Sanne", "Diego" };
+        static const char* const kAcl[] = { NODE_NAME, k_contacts[0].name, k_contacts[1].name };
         static const uint8_t kPerm[] = { 3, 2, 1 };
         for (int i = 0; i < 3; ++i) {
           uint8_t k[PUB_KEY_SIZE]; demoKey(kAcl[i], k);
@@ -474,7 +543,11 @@ private:
         break;
       }
       case 0x07: {   // GET_OWNER_INFO
+#if defined(WADA_LCARS)
+        static const char kOwner[] = "v1.18.0\n" DEMO_REPEATER "\nRun by Starfleet Communications. Subspace, 6 dBi on the pylon.";
+#else
         static const char kOwner[] = "v1.18.0\nHilltop Repeater\nRun by the demo club. Solar, 6 dBi on the water tower.";
+#endif
         r.insert(r.end(), kOwner, kOwner + sizeof kOwner - 1);
         break;
       }

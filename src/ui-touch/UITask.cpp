@@ -1116,13 +1116,17 @@ static void lcarsRectClipped(lv_draw_ctx_t* dc, const lv_area_t& shape, const lv
   dc->clip_area = saved;
 }
 
+static lv_obj_t* s_lcars_elbow = nullptr;   // the elbow object (buildGlobalStatusBar); follows the bar's height
+
 static void lcarsElbowDrawCb(lv_event_t* e) {
   using namespace lcars;
   lv_draw_ctx_t* dc = lv_event_get_draw_ctx(e);
   lv_obj_t* o = lv_event_get_target(e);
   lv_area_t a; lv_obj_get_coords(o, &a);
   const lv_coord_t x0 = a.x1, y0 = a.y1, x2 = a.x2;
-  const lv_coord_t arm_y1 = y0 + LCARS_ROW_H, arm_y2 = arm_y1 + LCARS_ARM_H - 1;
+  // The arm runs along the object's bottom edge: under the one-row bar normally, under
+  // an open chat's or a page's tall header when the bar is tall (statusBarSetTall).
+  const lv_coord_t arm_y2 = a.y2, arm_y1 = arm_y2 - LCARS_ARM_H + 1;
   const lv_coord_t col_x2 = x0 + LCARS_COL_W - 1;
   // Column: rounded top-left only (a larger rounded rect, clipped to the column).
   const lv_area_t col_shape = { x0, y0, (lv_coord_t)(col_x2 + LCARS_R_OUT), (lv_coord_t)(arm_y2 + LCARS_R_OUT) };
@@ -3203,7 +3207,8 @@ static inline lv_coord_t statusBarCurH() { return s_round_chat_bar ? SB_CHAT_H :
 #else
 static inline lv_coord_t statusBarCurH() {
 #if defined(WADA_LCARS)
-  if (lcarsOn() && !s_statusbar_tall) return LCARS_ROW_H;   // stop above the elbow's arm
+  // Stop above the elbow's arm, which runs under the bar at either height.
+  if (lcarsOn()) return s_statusbar_tall ? (lv_coord_t)(STATUSBAR_H * 2 - LCARS_ARM_H) : LCARS_ROW_H;
 #endif
   return s_statusbar_tall ? (lv_coord_t)(STATUSBAR_H * 2) : STATUSBAR_H;
 }
@@ -3237,6 +3242,11 @@ static void statusBarSetTall(bool tall) {
 #endif
   s_statusbar_tall = tall;
   if (g_statusbar.root) lv_obj_set_height(g_statusbar.root, statusBarCurH());
+#if defined(WADA_LCARS)
+  // The elbow grows with the bar: its column runs down a tall header and the arm
+  // moves to the header's bottom edge, between it and the page.
+  if (s_lcars_elbow) lv_obj_set_height(s_lcars_elbow, tall ? (lv_coord_t)(STATUSBAR_H * 2) : STATUSBAR_H);
+#endif
 #if defined(HELTEC_LORA_V4_R8)
   // R8 portrait mapping is identity, but a tall clickable bar used to cover the
   // first row of the tab view. Keep visible content below its live hitbox.
@@ -46489,7 +46499,7 @@ static void makeMapTab(lv_obj_t* tab) {
   // LCARS: the map fills the panel inside the frame (right of the sidebar, under the
   // elbow and its bar), which stay solid over it.
   const lv_coord_t map_x = lcarsOn() ? TABBAR_W : 0;
-  const lv_coord_t map_y = lcarsOn() ? STATUSBAR_H : 0;
+  const lv_coord_t map_y = lcarsOn() ? STATUSBAR_H + 3 : 0;   // a 3 px black gap under the bar, as between LCARS blocks
   k_map_canvas_h -= map_y;
   mapComputeGridRadius();   // size the tile grid to cover this canvas edge-to-edge
   constexpr int kMapInfoH = 34;   // bottom info strip height (floats over the map)
@@ -46623,6 +46633,14 @@ static void makeMapTab(lv_obj_t* tab) {
     lv_obj_set_style_text_color(l, lv_color_hex(COLOR_TEXT), LV_PART_MAIN);
     lv_obj_set_style_text_font(l, map_control_font, LV_PART_MAIN);
     lv_obj_center(l);
+#if defined(WADA_LCARS)
+    if (lcarsOn()) {
+      // LCARS: solid Classic orange with a black glyph, readable over any tiles.
+      lv_obj_set_style_bg_color(b, lv_color_hex(lcars::ORANGE), LV_PART_MAIN);
+      lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_PART_MAIN);
+      lv_obj_set_style_text_color(l, lv_color_black(), LV_PART_MAIN);
+    }
+#endif
     return b;
   };
   // Options gear sits at the TOP of the right-edge column; zoom/recenter below,
@@ -67733,6 +67751,7 @@ static void buildGlobalStatusBar() {
     lv_obj_set_size(elbow, lv_disp_get_hor_res(nullptr), STATUSBAR_H);
     lv_obj_set_pos(elbow, 0, 0);
     lv_obj_add_event_cb(elbow, lcarsElbowDrawCb, LV_EVENT_DRAW_MAIN, nullptr);
+    s_lcars_elbow = elbow;
   }
 #endif
   g_statusbar.root = lv_obj_create(lv_layer_top());

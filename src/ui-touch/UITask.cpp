@@ -52756,6 +52756,21 @@ static lv_coord_t chatVirtCreateBubble(LvChatPanel* p, int logical_i, int ring_i
   lv_obj_set_style_pad_hor(bubble, kChatBubblePadH, LV_PART_MAIN);
   lv_obj_set_style_pad_ver(bubble, kChatBubblePadV, LV_PART_MAIN);
   lv_obj_set_style_bg_color(bubble, lv_color_hex(COLOR_CONTROL_PRESSED), LV_PART_MAIN | LV_STATE_PRESSED);
+#if defined(WADA_LCARS)
+  if (lcarsOn() && !s_theme_high_contrast && !mentions_me) {
+    // LCARS message field: square, with a Classic edge on the sender's side (their
+    // name's colour; orange for ours). The edge takes its width from that side's
+    // padding, so the text keeps the width it was measured at.
+    constexpr lv_coord_t kEdge = 3;
+    lv_obj_set_style_radius(bubble, 0, LV_PART_MAIN);
+    lv_obj_set_style_border_side(bubble, m.outgoing ? LV_BORDER_SIDE_RIGHT : LV_BORDER_SIDE_LEFT, LV_PART_MAIN);
+    lv_obj_set_style_border_width(bubble, kEdge, LV_PART_MAIN);
+    lv_obj_set_style_border_opa(bubble, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_color(bubble, m.outgoing ? lv_color_hex(lcars::ORANGE) : sender_col, LV_PART_MAIN);
+    if (m.outgoing) lv_obj_set_style_pad_right(bubble, LV_MAX(0, kChatBubblePadH - kEdge), LV_PART_MAIN);
+    else            lv_obj_set_style_pad_left(bubble, LV_MAX(0, kChatBubblePadH - kEdge), LV_PART_MAIN);
+  }
+#endif
 
   int inner_y = 0;
   if (show_sender_line) {
@@ -75492,6 +75507,10 @@ static void applyColorLook(bool more, uint8_t style, bool rainbow) {
     COLOR_ON_ACCENT = t.on_glow;
     COLOR_CHAT_TEXT = t.text;
     COLOR_CHAT_META = t.sub;
+    // The accent roles ThemeTokens does not carry (keyboard keys, outlined accent
+    // buttons): the stock teal otherwise.
+    COLOR_ACCENT_SURFACE = rgbMix(0x000000u, lcars::DIRTY_MAUVE, 120);
+    COLOR_ACCENT_BORDER  = lcars::ORANGE;
   }
 #endif
   COLOR_STATUS_OK = COLOR_GLOW;

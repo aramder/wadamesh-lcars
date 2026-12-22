@@ -198,6 +198,18 @@ if(WADA_HOST_BOARD STREQUAL "m9")
   list(APPEND WADA_APP_DEFS HAS_M9_KEYBOARD=1)   # the key path only; HAS_THINKNODE_M9 is the hardware
 endif()
 
+# LCARS skin (-DWADA_LCARS=ON): the same look the LilyGo_TDeck_lcars env builds.
+# T-Deck size (-DWADA_SIM_TDECK=ON): the web board on the 320x240 small-screen layouts
+# (device_caps.h), for screenshots of the skin; run with --size 320x240.
+option(WADA_LCARS "build with the LCARS skin" OFF)
+if(WADA_LCARS)
+  list(APPEND WADA_APP_DEFS WADA_LCARS=1)
+endif()
+option(WADA_SIM_TDECK "lay the host build out at the T-Deck's 320x240" OFF)
+if(WADA_SIM_TDECK)
+  list(APPEND WADA_APP_DEFS WADA_SIM_TDECK=1)
+endif()
+
 # T-LoRa Pager simulator (-DWADA_SIM_PAGER=ON): the host build laid out as the Pager —
 # 480x222, no touch, the keyboard + rotary encoder as the only input, the Pager's own
 # UI branches (TLORA_PAGER) — so its screens can be reviewed and scripted off-device.

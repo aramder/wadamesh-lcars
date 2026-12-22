@@ -53,6 +53,35 @@
   #define CAP_STORE_DOWNLOADS  1
   #define CAP_FW_UPDATE_CHECK  0
 
+#elif defined(WADA_WEB) && defined(WADA_SIM_TDECK)   // ===== T-Deck-sized host build (web/, -DWADA_SIM_TDECK=ON) =====
+  // The web board at the T-Deck's 320x240 on the small-screen layouts, for reviewing
+  // and screenshotting the LCARS skin off the device (run with --size 320x240). Not a
+  // full T-Deck simulator: none of HAS_TDECK_*, so the T-Deck-only tweaks are absent,
+  // and the radio, card and storage are the web board's.
+  #define CAP_TOUCH        1
+  #define CAP_ROTATABLE    0
+  #define CAP_LARGE_SCREEN 0   // 320x240, as the T-Deck
+  #define CAP_SD           0
+  #define CAP_FILESYSTEM   0
+  #define CAP_GPS          1
+  #define CAP_GPS_RECEIVER 0
+  #define CAP_OTA          0
+  #define CAP_LOCK_SCREEN  0
+  #define CAP_BATTERY      0
+  #define CAP_USB_FILES    0
+  #define CAP_RADIO_TOOLS  0
+  #define CAP_SCREEN_MIRROR 0
+  #define CAP_WEB_BROWSER  0
+  #define CAP_WIFI_SETUP   0
+  #define CAP_BT_SETUP     0
+  #define CAP_USB_FLASH    0
+  #define CAP_FILE_HANDOFF 1
+  #define CAP_NATIVE_KEYBOARD 0
+  #define CAP_BUILTIN_LANGS    1
+  #define CAP_BUILTIN_LUA_APPS 1
+  #define CAP_STORE_DOWNLOADS  1
+  #define CAP_FW_UPDATE_CHECK  0
+
 #elif defined(WADA_WEB)                  // ===== Browser / desktop host build (web/, WEB_BUILD.md) =====
   // A virtual touch panel whose size the page picks at boot (WEB_BUILD.md "Phones and
   // tablets"): 800x480 landscape on a computer, the large-screen layouts the CrowPanel 5.0

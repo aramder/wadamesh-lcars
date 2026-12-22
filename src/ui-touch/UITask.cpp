@@ -1347,25 +1347,28 @@ extern "C" const lv_font_t lv_font_montserrat_24;
 #if defined(WADA_LCARS)
 extern "C" const lv_font_t lcars_font_12, lcars_font_14, lcars_font_16;   // Antonio Regular
 extern "C" const lv_font_t lcars_semi_12, lcars_semi_14, lcars_semi_16;   // Antonio Bold
-extern "C" const lv_font_t lcars_clock_40, lcars_clock_48;                // Antonio digits and colon
-// An LCARS clock face (40 or 48 px). Antonio's line box is mostly headroom for accents,
-// which digits never use: the copy's box is the digits' own height (cap height 0.86 em,
-// no descender), so it fits where the Montserrat clock does. Letters (" PM") fall back
-// to the 16 px text chain.
+extern "C" const lv_font_t lcars_clock_28, lcars_clock_32, lcars_clock_40, lcars_clock_48;   // Antonio digits and colon
+// An LCARS clock face (28, 32, 40 or 48 px; the largest not above px). Antonio's line
+// box is mostly headroom for accents, which digits never use: the copy's box is the
+// digits' own height (cap height 0.86 em, no descender), so it fits where the Montserrat
+// clock does. Letters (" PM") fall back to the 16 px text chain.
 static const lv_font_t* lcarsClockFace(int px) {
-  static lv_font_t s40, s48;
+  static const lv_font_t* const src[4] = { &lcars_clock_28, &lcars_clock_32, &lcars_clock_40, &lcars_clock_48 };
+  static const int sizes[4] = { 28, 32, 40, 48 };
+  static lv_font_t face[4];
   static bool built = false;
   if (!built) {
     built = true;
-    s40 = lcars_clock_40; s48 = lcars_clock_48;
-    for (lv_font_t* f : { &s40, &s48 }) {
-      const int sz = f == &s40 ? 40 : 48;
-      f->line_height = (lv_coord_t)((sz * 90 + 99) / 100);
-      f->base_line = 1;
-      f->fallback = &g_font_16;
+    for (int i = 0; i < 4; ++i) {
+      face[i] = *src[i];
+      face[i].line_height = (lv_coord_t)((sizes[i] * 90 + 99) / 100);
+      face[i].base_line = 1;
+      face[i].fallback = &g_font_16;
     }
   }
-  return px >= 48 ? &s48 : &s40;
+  int k = 0;
+  for (int i = 0; i < 4; ++i) if (sizes[i] <= px) k = i;
+  return &face[k];
 }
 #endif
 extern "C" const lv_font_t ui_semibold_12;
@@ -71387,7 +71390,7 @@ static void hwClockBuild(int i) {
   const lv_font_t* f = nullptr;
 #if defined(WADA_LCARS)
   if (lcarsOn() && !hwClock12()) {   // LCARS numerals at any widget size they fit (24 h: digits only)
-    const lv_font_t* faces[2] = { lcarsClockFace(48), lcarsClockFace(40) };
+    const lv_font_t* faces[4] = { lcarsClockFace(48), lcarsClockFace(40), lcarsClockFace(32), lcarsClockFace(28) };
     for (const lv_font_t* c : faces)
       if (hwLh(c) <= w.ph - rest && lv_txt_get_width(digits, strlen(digits), c, 0, LV_TEXT_FLAG_NONE) <= w.pw) { f = c; break; }
   }

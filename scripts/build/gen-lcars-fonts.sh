@@ -60,9 +60,9 @@ for s in "${SIZES[@]}"; do
   emit "$work_dir/Antonio-Regular.ttf" "$s" "lcars_font_$s" "$repo_root/src/ui-touch/lcars_font_$s.c" "$RANGES"
   emit "$work_dir/Antonio-Bold.ttf"    "$s" "lcars_semi_$s" "$repo_root/src/ui-touch/lcars_semi_$s.c" "$RANGES"
 done
-# The big clocks (lock screen 48 px, screensaver and Home clock 40 px): digits and
+# The clocks (lock screen 48 px; the Home clock widget 28-48 px by its size): digits and
 # colon, uncompressed, as clock_font_NN.c.
-for s in 40 48; do
+for s in 28 32 40 48; do
   emit "$work_dir/Antonio-Regular.ttf" "$s" "lcars_clock_$s" "$repo_root/src/ui-touch/lcars_clock_$s.c" 0x30-0x3A --no-compress
 done
 ls -la "$repo_root"/src/ui-touch/lcars_*.c

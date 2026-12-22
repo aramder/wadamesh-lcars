@@ -6,25 +6,33 @@ This is an unofficial fan fork. Everything that isn't the skin (the mesh, chat, 
 
 Please report problems with this skin here, not upstream.
 
-<p align="center"><img src="docs/screenshots/home.png" alt="wadamesh-lcars Home screen on a T-Deck Plus" width="640"></p>
+| Home | Chats |
+|:---:|:---:|
+| <img src="docs/screenshots/sim-home.png" alt="Home widgets" width="320"> | <img src="docs/screenshots/sim-chats.png" alt="Chats list" width="320"> |
+| Conversation | Settings |
+| <img src="docs/screenshots/sim-conversation.png" alt="A channel conversation" width="320"> | <img src="docs/screenshots/sim-settings.png" alt="Settings" width="320"> |
 
-<p align="center">Home on a T-Deck Plus with the stage 1 colors. The background is a wallpaper image set in Settings > Theme, not part of the skin.</p>
+Captured at the T-Deck's 320x240 in the desktop simulator (below), on upstream's demo network. The letters on the sidebar are keyboard shortcuts, shown because the simulator counts the PC keyboard as an external one.
 
 ## What's different in this fork
 
-- An LCARS look in Settings > Theme, built on the LCARS Classic color palette from [TheLCARS.com](https://www.thelcars.com). It's the default on this build. Use it with the Night mode.
+- An LCARS look in Settings > Theme. It's the default on this build. Use it with the Night mode.
+  - Colors: the LCARS Classic palette from [TheLCARS.com](https://www.thelcars.com), on a plain black ground.
+  - Frame: the top-left elbow with a segmented bar across the top, and the navigation as a sidebar of colored blocks.
+  - Type: Antonio, a condensed face in the LCARS style, for all Latin text and the clocks.
+  - Controls and fields: pill buttons with black text; Home widgets and Settings groups as square fields marked by a colored bar.
 - A build env of its own, `LilyGo_TDeck_lcars`: the stock T-Deck env plus `WADA_LCARS`.
 - The on-device update check and over-the-air updates are off in this build, so an official release can't install over the skin. Update over USB.
 
-The firmware underneath is otherwise unchanged. The skin lives in `src/ui-touch/LcarsPalette.h` and in code behind `WADA_LCARS`.
+The firmware underneath is otherwise unchanged. The skin lives in `src/ui-touch/LcarsPalette.h`, the generated `src/ui-touch/lcars_*.c` fonts, and code behind `WADA_LCARS`.
 
 ## Status
 
 | Stage | What | State |
 |---|---|---|
 | 1 | LCARS colors across the existing UI | Done, running on a T-Deck Plus |
-| 2 | LCARS frame: elbow, colored sidebar, pill buttons, condensed type | Planned |
-| 3 | LCARS layouts for Home, chats and settings | Planned |
+| 2 | LCARS frame: elbow, colored sidebar, pill buttons, condensed type | Done in the simulator; not yet checked on the device |
+| 3 | LCARS layouts for Home, chats and settings | In progress: Home widgets, Settings groups and the clocks are done |
 
 Supported hardware: LilyGo T-Deck and T-Deck Plus only. Other wadamesh boards don't build with the skin.
 
@@ -52,11 +60,28 @@ Both files hold your node's private key, so keep them private.
 
 To go back to stock wadamesh, flash an official release from [flasher.wadamesh.com](https://flasher.wadamesh.com), or write the flash image back with esptool.
 
+## Desktop simulator
+
+Upstream's host build (see [WEB_BUILD.md](WEB_BUILD.md)) runs the real UI on a computer. Two options in `web/CMakeLists.txt` turn it into an LCARS T-Deck:
+
+```bash
+cmake -S web -B web/build-lcars -G Ninja -DWADA_LCARS=ON -DWADA_SIM_TDECK=ON
+cmake --build web/build-lcars --target wadamesh-host
+web/build-lcars/wadamesh-host --size 320x240
+```
+
+`WADA_SIM_TDECK` lays the web board out at 320x240 on the small-screen layouts. It isn't a full T-Deck simulator: the T-Deck-only tweaks are missing, and the radio, card and storage are the web board's.
+
+## Regenerating the fonts
+
+`scripts/build/gen-lcars-fonts.sh` rebuilds `src/ui-touch/lcars_*.c` from a pinned, checksummed Antonio. It needs curl, Python with fontTools, and npx. On Windows, run it as `PYTHON=python bash scripts/build/gen-lcars-fonts.sh`.
+
 ## Credits and legal
 
 - LCARS was designed by Michael Okuda, graphic designer and scenic art supervisor on Star Trek: The Next Generation. This skin exists because of his work; thank you.
 - wadamesh by [ALLFATHER-BV](https://github.com/ALLFATHER-BV) and contributors, GPL-3.0-or-later. It builds on [MeshCore](https://github.com/meshcore-dev/MeshCore) (MIT); see [NOTICE](NOTICE) for all third-party components.
 - The LCARS Classic color palette and its role assignments come from [TheLCARS.com](https://www.thelcars.com), used with the author's permission and adapted for this firmware's 16-bit display. No CSS, HTML or images from that site are used: the firmware draws everything itself with LVGL.
+- Antonio by The Antonio Project Authors, under the SIL Open Font License 1.1 ([licenses/Antonio-OFL.txt](licenses/Antonio-OFL.txt)), from [google/fonts](https://github.com/google/fonts/tree/main/ofl/antonio).
 - LCARS and STAR TREK are trademarks of CBS Studios Inc. This project is a non-commercial fan work and isn't affiliated with or endorsed by CBS Studios or Paramount.
 
 ## License

@@ -11,10 +11,10 @@ Please report problems with this skin here, not upstream.
 | <img src="docs/screenshots/sim-home.png" alt="Home widgets" width="320"> | <img src="docs/screenshots/sim-chats.png" alt="Chats list" width="320"> |
 | A direct message | A room |
 | <img src="docs/screenshots/sim-data.png" alt="A conversation with Data" width="320"> | <img src="docs/screenshots/sim-tenforward.png" alt="The Ten Forward room" width="320"> |
-| Settings | A settings page |
-| <img src="docs/screenshots/sim-settings.png" alt="Settings" width="320"> | <img src="docs/screenshots/sim-device.png" alt="The Device settings page" width="320"> |
+| Settings | A settings page, on the device |
+| <img src="docs/screenshots/sim-settings.png" alt="Settings" width="320"> | <img src="docs/screenshots/device-hardware.png" alt="The Device settings page on a T-Deck Plus" width="320"> |
 
-Captured at the T-Deck's 320x240 in the desktop simulator (below). In the LCARS build the simulator's demo network is crewed by the Enterprise-D (`web/mesh/DemoBackend.cpp`).
+The first five are from the desktop simulator (below) at the T-Deck's 320x240; in the LCARS build its demo network is crewed by the Enterprise-D (`web/mesh/DemoBackend.cpp`). The last is a screenshot from a T-Deck Plus, since the hardware details (radio, keyboard) only appear on the real board.
 
 ## What's different in this fork
 
@@ -36,7 +36,23 @@ The firmware underneath is otherwise unchanged. The skin lives in `src/ui-touch/
 | 2 | LCARS frame: elbow, colored sidebar, pill buttons, condensed type | Done, running on a T-Deck Plus |
 | 3 | LCARS layouts for Home, chats and settings | In progress: Home widgets, Settings groups, messages, page headers, the map and the clocks are done |
 
-Supported hardware: LilyGo T-Deck and T-Deck Plus only. Other wadamesh boards don't build with the skin.
+## Compatibility
+
+The skin builds only for the LilyGo T-Deck and T-Deck Plus today, through the `LilyGo_TDeck_lcars` env. Every other wadamesh board still builds and runs stock wadamesh from this repository: all LCARS code is behind `WADA_LCARS`, which only that env sets.
+
+| Hardware | LCARS skin | Notes |
+|---|---|---|
+| LilyGo T-Deck Plus | Supported, tested | The board this was built and checked on |
+| LilyGo T-Deck | Supported, not tested | Same env and firmware as the Plus, which adds GPS |
+| Desktop simulator (`web/`) | Supported | `-DWADA_LCARS=ON -DWADA_SIM_TDECK=ON`, see below |
+| Other 320x240 touch boards: Heltec V4 + TFT, Heltec V4-R8, RAK WisMesh Tap V2, Seeed Wio Tracker L2 | Not built, likely portable | The frame is laid out for 320x240 with a left sidebar, which these screens share. Each needs its own env with `WADA_LCARS` and a check of its flash headroom, and a test on the hardware |
+| Larger screens: CrowPanel 3.5 and 5.0, SenseCAP Indicator, Tanmatsu, T-Display P4, CrowPanel P4 10.1 | Not supported | The elbow, sidebar and fonts are sized for 320x240 and would need scaling. The P4 boards and the Tanmatsu are separate ESP-IDF builds |
+| LilyGo T-Deck Pro and T-Deck Max | Not supported | Monochrome e-paper: no colors to skin |
+| LilyGo T-LoRa Pager, Elecrow ThinkNode M9 | Not supported | No touch sidebar (the M9 has no tab bar, the Pager hides it on a 480x222 screen); LCARS would need a different frame |
+| LilyGo T-Watch S3, M5Stack Cardputer Zero | Not supported | The watch's 240x240 screen is too small for the frame; the Cardputer Zero is a Linux build of the Pager layout |
+| Attaky Mesh Series | Not built | Its screen size isn't checked here; driven by a D-pad as well as touch |
+
+The skin costs 53,788 bytes of flash over the stock T-Deck build (3,963,365 against 3,909,577 bytes, from the build logs), most of it the Antonio fonts. On the T-Deck that leaves about 100 KB free in each 3.875 MB app slot; a board with less room may need some fonts dropped.
 
 Based on wadamesh beta_112, upstream's stable build. The fork moves to new upstream stable tags as they're released.
 

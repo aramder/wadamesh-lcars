@@ -77,8 +77,8 @@ const DemoMsg k_history[] = {
   {"Worf", false, nullptr, "It did not arrive. Today is NOT a good day for packet loss.", 0, 5, -72},
   {DEMO_ROOM, false, "Geordi", "First round in Ten Forward is on me tonight.", 1, 3, -92},
   {DEMO_ROOM, false, "Riker",  "Can't make it. Shore leave on Risa extended, and my horga'hn is on display.", 1, 7, -68},
-  {DEMO_ROOM, false, "Data",   "Also, Commander, holodeck 3 reports you have booked it for fourteen hours. Alone.", 0, 8, -63},
   {DEMO_ROOM, false, "Worf",   "Disgusting.", 1, 4, -88},
+  {DEMO_ROOM, false, "Troi",   "\xF0\x9F\x99\x84", 2, 1, -104},   // U+1F644 face with rolling eyes
   {"#Public", false, nullptr, "Starbase 74 Relay: back online after the ion storm, all good.", 1, 4, -90},
   {"#Public", false, nullptr, "Picard: Mesh status report at 0800. Make it so.", 2, 2, -97},
 };

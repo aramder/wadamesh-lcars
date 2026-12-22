@@ -4,7 +4,9 @@
 class WebBoard : public mesh::MainBoard {
 public:
   uint16_t getBattMilliVolts() override { return 0; }      // CAP_BATTERY 0: never shown
-#if defined(WADA_ZERO_DESKTOP)
+#if defined(WADA_SIM_TDECK)   // first: the LCARS screenshots build it with the dlopen SDL option too
+  const char* getManufacturerName() const override { return "LilyGo T-Deck (sim)"; }
+#elif defined(WADA_ZERO_DESKTOP)
   const char* getManufacturerName() const override { return "M5Stack Cardputer Zero (HDMI)"; }
 #else
   const char* getManufacturerName() const override { return "wadamesh web"; }

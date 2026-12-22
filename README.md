@@ -28,14 +28,6 @@ The first five are from the desktop simulator (below) at the T-Deck's 320x240; i
 
 The firmware underneath is otherwise unchanged. The skin lives in `src/ui-touch/LcarsPalette.h`, the generated `src/ui-touch/lcars_*.c` fonts, and code behind `WADA_LCARS`.
 
-## Status
-
-| Stage | What | State |
-|---|---|---|
-| 1 | LCARS colors across the existing UI | Done, running on a T-Deck Plus |
-| 2 | LCARS frame: elbow, colored sidebar, pill buttons, condensed type | Done, running on a T-Deck Plus |
-| 3 | LCARS layouts for Home, chats and settings | In progress: Home widgets, Settings groups, messages, page headers, the map and the clocks are done |
-
 ## Compatibility
 
 The skin builds only for the LilyGo T-Deck and T-Deck Plus today, through the `LilyGo_TDeck_lcars` env. Every other wadamesh board still builds and runs stock wadamesh from this repository: all LCARS code is behind `WADA_LCARS`, which only that env sets.

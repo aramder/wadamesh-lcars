@@ -3289,8 +3289,12 @@ static void r8ResizeContentBelowStatusBar(lv_coord_t top);
 // the elbow and the bar above them while the header is tall: content scrolled up then
 // goes under the header. Called when the bar changes height and on every bar update;
 // it only reorders when something has been opened over the bar.
+static bool lcarsCoverUp();   // the screensaver, lock screen or at-a-glance view is showing (defined with them)
 static void lcarsRaiseHeader() {
   if (!lcarsOn() || !s_statusbar_tall || !s_lcars_elbow || !g_statusbar.root) return;
+  // Those three are created on the same layer to cover everything, the bar included:
+  // never lift the header over them.
+  if (lcarsCoverUp()) return;
   lv_obj_t* layer = lv_obj_get_parent(g_statusbar.root);
   const uint32_t n = lv_obj_get_child_cnt(layer);
   if (n >= 2 && (lv_obj_get_child(layer, n - 1) != g_statusbar.root || lv_obj_get_child(layer, n - 2) != s_lcars_elbow)) {
@@ -89172,6 +89176,15 @@ void UITask::msgRead(int msgcount) { _msgcount = msgcount; }
 // builds/updates the overlay; UITask::newMsgImpl() decides whether to fire it
 // (and wakes the screen + arms the auto-hide window); UITask::loop() clears it.
 static lv_obj_t* s_glance_root       = nullptr;
+#if defined(WADA_LCARS)
+static bool lcarsCoverUp() {   // lcarsRaiseHeader(): these cover the bar on purpose
+  auto shown = [](lv_obj_t* o) { return o && lv_obj_is_valid(o) && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN); };
+#if CAP_LOCK_SCREEN
+  if (shown(s_lock_root)) return true;
+#endif
+  return s_ssaver_on || shown(s_glance_root);
+}
+#endif
 static lv_obj_t* s_glance_card       = nullptr;   // the message card: fades in and out
 static lv_obj_t* s_glance_clock      = nullptr;   // the time above it, on a screen that was dark
 static uint32_t  s_glance_lit_ms     = 0;         // millis() when (re)shown, 0 = not showing -- loop() re-dims 5s later

@@ -3,7 +3,8 @@
 //
 // Colour values and their role assignments are from the Classic theme of
 // TheLCARS.com (https://www.thelcars.com, colours page and
-// assets/classic-2703.css, Version 27 Beta, 2026 Nov 10). Adapted: the values are
+// assets/classic-2703.css, Version 27 Beta, 2026 Nov 10), used with the author's
+// permission. Adapted: the values are
 // used as-is but land on the panel's RGB565 steps, and the roles are remapped
 // onto wadamesh's ThemeTokens. No CSS, HTML or images from that site are used.
 //

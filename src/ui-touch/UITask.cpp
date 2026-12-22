@@ -1030,7 +1030,20 @@ static int nameHue(const char* name) {
 // A name's colour in a look: vivid by default, at full blast in Neon, soft in Pastel,
 // a little lighter in Day (the Day bubbles are dark slate). The "For" forms take the
 // look as arguments, so the Theme page's preview can show one that is not applied yet.
+#if defined(WADA_LCARS)
+#include "LcarsPalette.h"
+// LCARS: names, rainbow items and their tints come from the Classic palette, not the
+// colour wheel. Red is left out: on LCARS it means alert.
+static constexpr uint32_t kLcarsNameColors[] = {
+  lcars::ORANGE, lcars::AFRICAN_VIOLET, lcars::BLUEY, lcars::BUTTERSCOTCH, lcars::ALMOND,
+  lcars::TRUE_MAUVE, lcars::LILAC, lcars::BARLEY, lcars::ALMOND_CREME, lcars::SUBDUED_SIENNA,
+};
+static constexpr int kLcarsNameColorCount = sizeof kLcarsNameColors / sizeof kLcarsNameColors[0];
+#endif
 static uint32_t lookNameColorFor(const char* name, bool day, bool more, uint8_t style) {
+#if defined(WADA_LCARS)
+  if (more && style == TOUCH_LOOK_LCARS) return kLcarsNameColors[nameHue(name) % kLcarsNameColorCount];
+#endif
   const int h = nameHue(name);
   if (more && style == TOUCH_LOOK_NEON)   return hsvRgb(h, 100, 100);
   if (more && style == TOUCH_LOOK_PASTEL) return hsvRgb(h, 34, 100);
@@ -1045,6 +1058,9 @@ static uint32_t lookNameColor(const char* name) {
 // it keeps the name colour itself.
 static uint32_t lookNameInkFor(const char* name, bool day, bool more, uint8_t style) {
   if (!day) return lookNameColorFor(name, day, more, style);
+#if defined(WADA_LCARS)
+  if (more && style == TOUCH_LOOK_LCARS) return lookNameColorFor(name, day, more, style);   // LCARS is dark in both modes
+#endif
   const int h = nameHue(name);
   if (more && style == TOUCH_LOOK_NEON)   return hsvRgb(h, 100, 70);
   if (more && style == TOUCH_LOOK_PASTEL) return hsvRgb(h, 48, 68);
@@ -1056,6 +1072,9 @@ static uint32_t lookNameInk(const char* name) {
 // Item i of n around the colour wheel, in the style's strength (Taste the rainbow,
 // which always comes with MORE COLORS!).
 static uint32_t lookRainbowFor(int i, int n, bool day, uint8_t style) {
+#if defined(WADA_LCARS)
+  if (style == TOUCH_LOOK_LCARS) return kLcarsNameColors[((i % kLcarsNameColorCount) + kLcarsNameColorCount) % kLcarsNameColorCount];
+#endif
   const int h = n > 0 ? i * 360 / n : 0;
   if (style == TOUCH_LOOK_NEON)   return hsvRgb(h, 100, 100);
   if (style == TOUCH_LOOK_PASTEL) return hsvRgb(h, 36, 100);
@@ -1065,6 +1084,74 @@ static uint32_t lookRainbow(int i, int n) { return lookRainbowFor(i, n, s_theme_
 
 #if defined(WADA_LCARS)
 #include "LcarsPalette.h"
+// The LCARS chrome (stage 2) is drawn while the LCARS look is live: MORE COLORS! on
+// in the LCARS style, and not high contrast (which turns MORE COLORS! off).
+static inline bool lcarsOn() { return s_look_more && s_look_style == TOUCH_LOOK_LCARS; }
+
+// The top-left elbow: a column over the sidebar with a rounded outer corner, an arm
+// under the status row running right in Classic-coloured segments, and a concave
+// fillet where they meet. Sizes at 320x240 (the column matches the rail's cells:
+// TABBAR_RAIL_W minus the rail's 4 px gap on its content side).
+constexpr lv_coord_t LCARS_COL_W    = 36;   // column width
+constexpr lv_coord_t LCARS_ROW_H    = 22;   // the status row above the arm
+constexpr lv_coord_t LCARS_ARM_H    = 6;    // the arm's thickness
+constexpr lv_coord_t LCARS_R_OUT    = 18;   // outer corner radius
+constexpr lv_coord_t LCARS_R_IN     = 10;   // inner fillet radius
+constexpr lv_coord_t LCARS_GAP      = 3;    // black gaps between arm segments
+
+// lv_draw_rect with a clip of our own: LVGL 8 rounds all four corners alike, so a
+// single rounded corner is a rounded rect drawn larger and clipped to the part we want.
+static void lcarsRectClipped(lv_draw_ctx_t* dc, const lv_area_t& shape, const lv_area_t& clip,
+                             uint32_t rgb, lv_coord_t radius) {
+  lv_area_t c;
+  if (!_lv_area_intersect(&c, &clip, dc->clip_area)) return;
+  const lv_area_t* saved = dc->clip_area;
+  dc->clip_area = &c;
+  lv_draw_rect_dsc_t d;
+  lv_draw_rect_dsc_init(&d);
+  d.bg_color = lv_color_hex(rgb);
+  d.bg_opa = LV_OPA_COVER;
+  d.radius = radius;
+  lv_draw_rect(dc, &d, &shape);
+  dc->clip_area = saved;
+}
+
+static void lcarsElbowDrawCb(lv_event_t* e) {
+  using namespace lcars;
+  lv_draw_ctx_t* dc = lv_event_get_draw_ctx(e);
+  lv_obj_t* o = lv_event_get_target(e);
+  lv_area_t a; lv_obj_get_coords(o, &a);
+  const lv_coord_t x0 = a.x1, y0 = a.y1, x2 = a.x2;
+  const lv_coord_t arm_y1 = y0 + LCARS_ROW_H, arm_y2 = arm_y1 + LCARS_ARM_H - 1;
+  const lv_coord_t col_x2 = x0 + LCARS_COL_W - 1;
+  // Column: rounded top-left only (a larger rounded rect, clipped to the column).
+  const lv_area_t col_shape = { x0, y0, (lv_coord_t)(col_x2 + LCARS_R_OUT), (lv_coord_t)(arm_y2 + LCARS_R_OUT) };
+  const lv_area_t col_clip  = { x0, y0, col_x2, arm_y2 };
+  lcarsRectClipped(dc, col_shape, col_clip, BLUEY, LCARS_R_OUT);
+  // Fillet: the r x r square right of the column and above the arm, in the column's
+  // colour, minus a black quarter circle centred on its top-right corner.
+  const lv_area_t fil = { (lv_coord_t)(col_x2 + 1), (lv_coord_t)(arm_y1 - LCARS_R_IN), (lv_coord_t)(col_x2 + LCARS_R_IN), (lv_coord_t)(arm_y1 - 1) };
+  lcarsRectClipped(dc, fil, fil, BLUEY, 0);
+  const lv_area_t hole = { (lv_coord_t)(col_x2 + 1), (lv_coord_t)(arm_y1 - 2 * LCARS_R_IN), (lv_coord_t)(col_x2 + 2 * LCARS_R_IN), (lv_coord_t)(arm_y1 - 1) };
+  lcarsRectClipped(dc, hole, fil, BLACK, LCARS_R_IN);
+  // Arm: the Classic top bars' proportions (bar 1 40 %, bar 2 4 %, bar 3 17 %, the
+  // rest, bar 5 4 %), the first segment joined to the column.
+  const lv_coord_t L = x2 - col_x2;
+  struct Seg { uint32_t rgb; int pct; };
+  static const Seg segs[] = { {BLUEY, 40}, {ORANGE, 4}, {AFRICAN_VIOLET, 17}, {AFRICAN_VIOLET, 35}, {RED, 4} };
+  lv_coord_t sx = col_x2 + 1;
+  for (size_t i = 0; i < sizeof segs / sizeof segs[0]; ++i) {
+    lv_coord_t ex = (i + 1 == sizeof segs / sizeof segs[0]) ? x2 : (lv_coord_t)(sx + L * segs[i].pct / 100 - 1);
+    if (i > 0) sx += LCARS_GAP;   // a black gap before every segment but the first
+    if (ex >= sx) {
+      const lv_area_t s = { sx, arm_y1, ex, arm_y2 };
+      lcarsRectClipped(dc, s, s, segs[i].rgb, 0);
+    }
+    sx = ex + 1;
+  }
+}
+#else
+static constexpr bool lcarsOn() { return false; }
 #endif
 static void lookAdjust(ThemeTokens& t, bool day, bool more, uint8_t style) {
   // Calm: the redesign's own section colours.
@@ -1257,6 +1344,30 @@ static lv_font_t g_font_16;
 extern "C" const lv_font_t lv_font_montserrat_18;
 extern "C" const lv_font_t lv_font_montserrat_20;
 extern "C" const lv_font_t lv_font_montserrat_24;
+#if defined(WADA_LCARS)
+extern "C" const lv_font_t lcars_font_12, lcars_font_14, lcars_font_16;   // Antonio Regular
+extern "C" const lv_font_t lcars_semi_12, lcars_semi_14, lcars_semi_16;   // Antonio Bold
+extern "C" const lv_font_t lcars_clock_40, lcars_clock_48;                // Antonio digits and colon
+// An LCARS clock face (40 or 48 px). Antonio's line box is mostly headroom for accents,
+// which digits never use: the copy's box is the digits' own height (cap height 0.86 em,
+// no descender), so it fits where the Montserrat clock does. Letters (" PM") fall back
+// to the 16 px text chain.
+static const lv_font_t* lcarsClockFace(int px) {
+  static lv_font_t s40, s48;
+  static bool built = false;
+  if (!built) {
+    built = true;
+    s40 = lcars_clock_40; s48 = lcars_clock_48;
+    for (lv_font_t* f : { &s40, &s48 }) {
+      const int sz = f == &s40 ? 40 : 48;
+      f->line_height = (lv_coord_t)((sz * 90 + 99) / 100);
+      f->base_line = 1;
+      f->fallback = &g_font_16;
+    }
+  }
+  return px >= 48 ? &s48 : &s40;
+}
+#endif
 extern "C" const lv_font_t ui_semibold_12;
 extern "C" const lv_font_t ui_semibold_14;
 extern "C" const lv_font_t ui_semibold_16;
@@ -2063,6 +2174,32 @@ static void initTouchFontFallbacks() {
     *semi[i] = *semi_src[i];
     semi[i]->fallback = medium[i];
   }
+#if defined(WADA_LCARS)
+  // LCARS type: Antonio (lcars_font_NN.c / lcars_semi_NN.c, scripts/build/gen-lcars-fonts.sh)
+  // at the head of every text chain, the chain built above behind it for what Antonio
+  // lacks (icons, emoji, Latin Extended, other scripts). Each copy keeps the line box of
+  // the face it replaces, so no layout moves. Fonts are set up before the theme loads,
+  // so this reads the saved look; the Normal UI size only (12/14/16 px are cut).
+  if (!scaled_ui && touchPrefsGetMoreColors() && touchPrefsGetColorStyle() == TOUCH_LOOK_LCARS &&
+      touchPrefsGetThemeMode() != TOUCH_THEME_DAY_HIGH_CONTRAST &&
+      touchPrefsGetThemeMode() != TOUCH_THEME_NIGHT_HIGH_CONTRAST && !touchPrefsGetMuted()) {
+    static lv_font_t s_prev_med[3], s_prev_semi[3];
+    const lv_font_t* ant_med[3]  = { &lcars_font_12, &lcars_font_14, &lcars_font_16 };
+    const lv_font_t* ant_semi[3] = { &lcars_semi_12, &lcars_semi_14, &lcars_semi_16 };
+    for (int i = 0; i < 3; ++i) {
+      s_prev_med[i] = *medium[i];
+      *medium[i] = *ant_med[i];
+      medium[i]->line_height = s_prev_med[i].line_height;
+      medium[i]->base_line = s_prev_med[i].base_line;
+      medium[i]->fallback = &s_prev_med[i];
+      s_prev_semi[i] = *semi[i];
+      *semi[i] = *ant_semi[i];
+      semi[i]->line_height = s_prev_semi[i].line_height;
+      semi[i]->base_line = s_prev_semi[i].base_line;
+      semi[i]->fallback = &s_prev_semi[i];
+    }
+  }
+#endif
 #if defined(HAS_TDECK_PRO)
   {
     const lv_font_t* normal[3] = { &lv_font_montserrat_12, &lv_font_montserrat_14, &lv_font_montserrat_16 };
@@ -3061,7 +3198,12 @@ static bool        s_apppage_slim  = false;
 // settings / tool pages keep their "‹ Title" on that one row rather than doubling it.
 static inline lv_coord_t statusBarCurH() { return s_round_chat_bar ? SB_CHAT_H : STATUSBAR_H; }
 #else
-static inline lv_coord_t statusBarCurH() { return s_statusbar_tall ? (lv_coord_t)(STATUSBAR_H * 2) : STATUSBAR_H; }
+static inline lv_coord_t statusBarCurH() {
+#if defined(WADA_LCARS)
+  if (lcarsOn() && !s_statusbar_tall) return LCARS_ROW_H;   // stop above the elbow's arm
+#endif
+  return s_statusbar_tall ? (lv_coord_t)(STATUSBAR_H * 2) : STATUSBAR_H;
+}
 #endif
 // The 240 px wide header (#767, #833): the tall bar's top row is the same as on every
 // page (clock, icons, battery), and a second row under it carries the open chat's
@@ -6043,6 +6185,16 @@ static void styleButton(lv_obj_t* obj) {
   lv_obj_set_style_text_font(obj, &g_font_14, LV_PART_MAIN);
   lv_obj_set_style_radius(obj, 9, LV_PART_MAIN);
   lv_obj_set_style_shadow_width(obj, 0, LV_PART_MAIN);
+#if defined(WADA_LCARS)
+  if (lcarsOn()) {
+    // LCARS pill: a solid Classic block with round ends and black text.
+    lv_obj_set_style_bg_color(obj, lv_color_hex(lcars::BUTTERSCOTCH), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(obj, lv_color_hex(lcars::ALMOND_CREME), LV_PART_MAIN | LV_STATE_PRESSED);
+    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN);
+    lv_obj_set_style_text_color(obj, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_radius(obj, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+  }
+#endif
   // Captions that overflow shrink, then wrap (#418). Remove first: some buttons are
   // restyled, and the callback must only be attached once.
   while (lv_obj_remove_event_cb(obj, uiFitButtonChangeCb)) {}   // removes one per call
@@ -7886,7 +8038,8 @@ static void navMenubarKeysSync() {
       lv_obj_clear_flag(l, LV_OBJ_FLAG_CLICKABLE);
       // The bar keeps its size at every UI size, so its key letters do too.
       lv_obj_set_style_text_font(l, &lv_font_montserrat_12, LV_PART_MAIN);
-      lv_obj_set_style_text_color(l, lv_color_hex(COLOR_ACCENT), LV_PART_MAIN);
+      // LCARS: the letter sits on a coloured sidebar block, so black like the icon.
+      lv_obj_set_style_text_color(l, lcarsOn() ? lv_color_black() : lv_color_hex(COLOR_ACCENT), LV_PART_MAIN);
       s_navkey_hint[i] = l;
     }
 #if defined(HAS_TDISPLAY_P4_KEYBOARD)
@@ -15239,6 +15392,17 @@ static void tabBarLookDrawCb(lv_event_t* e) {
   lv_obj_t* bm = lv_event_get_target(e);
   const uint32_t hue = tabHue((int)dsc->id);
   const bool on = lv_btnmatrix_has_btn_ctrl(bm, dsc->id, LV_BTNMATRIX_CTRL_CHECKED);
+  if (lcarsOn() && dsc->rect_dsc) {
+    // LCARS sidebar: each cell a solid block in its tab's Classic hue with a black
+    // icon, the active one lit towards white. Square: the black gaps between the
+    // cells (pad_row) separate them.
+    dsc->rect_dsc->bg_color = lv_color_hex(on ? rgbMix(hue, 0xFFFFFFu, 110) : hue);
+    dsc->rect_dsc->bg_opa = LV_OPA_COVER;
+    dsc->rect_dsc->radius = 0;
+    dsc->rect_dsc->border_width = 0;
+    dsc->label_dsc->color = lv_color_black();
+    return;
+  }
   dsc->label_dsc->color = on ? lv_color_hex(hue) : lv_color_hex(rgbMix(COLOR_BG, hue, 150));
 }
 
@@ -15246,6 +15410,7 @@ static void tabBarLookDrawCb(lv_event_t* e) {
 // immersive map tab (transparent chrome, black icons over the tiles).
 static void updateTabIndicator() {
   if (!s_tab_indicator || !g_lv.tabview) return;
+  if (lcarsOn()) { lv_obj_add_flag(s_tab_indicator, LV_OBJ_FLAG_HIDDEN); return; }   // the lit block shows it
   const int idx = getActiveTab();
   if (s_look_more) lv_obj_set_style_bg_color(s_tab_indicator, lv_color_hex(tabHue(idx)), LV_PART_MAIN);
   if (s_nav_rail) {
@@ -48867,6 +49032,15 @@ static void makeSettings(lv_obj_t* tab) {
       lv_obj_set_style_pad_top(gl, 4, LV_PART_MAIN);
       // MORE COLORS!: the group's name in the colour of its first page.
       if (s_look_more) lv_obj_set_style_text_color(gl, lv_color_hex(settingsCatHue(g.cats[0])), LV_PART_MAIN);
+      if (lcarsOn()) {
+        // LCARS heading: a solid pill in the group's colour with black text.
+        lv_obj_set_style_bg_color(gl, lv_color_hex(settingsCatHue(g.cats[0])), LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(gl, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_text_color(gl, lv_color_black(), LV_PART_MAIN);
+        lv_obj_set_style_radius(gl, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+        lv_obj_set_style_pad_hor(gl, 10, LV_PART_MAIN);
+        lv_obj_set_style_pad_ver(gl, 1, LV_PART_MAIN);
+      }
     } else {
       lv_obj_set_style_pad_top(grp, 4, LV_PART_MAIN);
     }
@@ -48887,6 +49061,15 @@ static void makeSettings(lv_obj_t* tab) {
     lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
 #if defined(HAS_TDECK_PRO)
     lv_obj_set_style_pad_row(card, 3, LV_PART_MAIN);   // a gap between the outlined rows
+#endif
+#if defined(WADA_LCARS)
+    if (lcarsOn()) {
+      // LCARS field: square, the group's colour down its left edge (as the Home widgets).
+      lv_obj_set_style_radius(card, 0, LV_PART_MAIN);
+      lv_obj_set_style_border_side(card, LV_BORDER_SIDE_LEFT, LV_PART_MAIN);
+      lv_obj_set_style_border_width(card, 4, LV_PART_MAIN);
+      lv_obj_set_style_border_color(card, lv_color_hex(g.title[0] ? settingsCatHue(g.cats[0]) : lcars::LILAC), LV_PART_MAIN);
+    }
 #endif
 
     for (int k = 0; k < g.n; ++k) {
@@ -50057,6 +50240,10 @@ static void chatDetailShowPlaceholder(LvChatPanel& p, const char* msg) {
 // initials balls.
 static uint32_t lookBubbleTintFor(const char* name, bool more, uint8_t style) {
   const int hue = nameHue(name);
+#if defined(WADA_LCARS)
+  // LCARS: a dark tint of the name's own Classic colour (light text stays readable).
+  if (more && style == TOUCH_LOOK_LCARS) return rgbMix(0x000000u, lookNameColorFor(name, false, more, style), 70);
+#endif
   if (more && style == TOUCH_LOOK_PASTEL) return hsvRgb(hue, 30, 30);
   if (more && style == TOUCH_LOOK_NEON)   return hsvRgb(hue, 75, 20);
   return hsvRgb(hue, 55, 26);
@@ -56579,6 +56766,9 @@ static uint8_t* lockscreenDecodeWallpaper(int* out_w, int* out_h) {
 }
 
 static const lv_font_t* lockClockFont() {
+#if defined(WADA_LCARS)
+  if (lcarsOn()) return lcarsClockFace(48);
+#endif
 #if defined(HAS_TANMATSU)
   return &clock_font_96;
 #else
@@ -58038,6 +58228,8 @@ static void bgTheme() {
 #if !CAP_BG_MOVING
   if (s_bg_kind == TOUCH_BG_AURORA_MOVING) s_bg_kind = TOUCH_BG_AURORA;
 #endif
+  // LCARS is colour on black: no aurora and no tint. A picture the user picked stays.
+  if (lcarsOn() && s_bg_kind != TOUCH_BG_IMAGE) s_bg_kind = TOUCH_BG_NONE;
   if (s_bg_kind == TOUCH_BG_NONE) { s_bg_kind = 0xFF; return; }   // the plain theme: no tint, no glass
   if (s_bg_kind == TOUCH_BG_COLOR) {
     const uint32_t c = touchPrefsGetBackgroundColor();
@@ -67496,11 +67688,30 @@ static int statusPctOverflow() {
 static lv_obj_t* s_sb_tint = nullptr;   // the smoked-glass shade over a background, or null
 static void buildGlobalStatusBar() {
   s_sb_tint = nullptr;   // set again below when there is a background to shade
+#if defined(WADA_LCARS)
+  if (lcarsOn()) {
+    // The elbow, drawn on its own object under the bar. The bar then starts right of
+    // the column and its fillet, and stops above the arm.
+    lv_obj_t* elbow = lv_obj_create(lv_layer_top());
+    lv_obj_remove_style_all(elbow);
+    lv_obj_clear_flag(elbow, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(elbow, lv_disp_get_hor_res(nullptr), STATUSBAR_H);
+    lv_obj_set_pos(elbow, 0, 0);
+    lv_obj_add_event_cb(elbow, lcarsElbowDrawCb, LV_EVENT_DRAW_MAIN, nullptr);
+  }
+#endif
   g_statusbar.root = lv_obj_create(lv_layer_top());
   lv_obj_remove_style_all(g_statusbar.root);
   // Full screen width (responsive to rotation — 240 portrait / 320 landscape).
   lv_obj_set_size(g_statusbar.root, lv_disp_get_hor_res(nullptr), STATUSBAR_H);
   lv_obj_set_pos(g_statusbar.root, 0, 0);
+#if defined(WADA_LCARS)
+  if (lcarsOn()) {
+    const lv_coord_t bx = LCARS_COL_W + LCARS_R_IN;
+    lv_obj_set_size(g_statusbar.root, lv_disp_get_hor_res(nullptr) - bx, LCARS_ROW_H);
+    lv_obj_set_pos(g_statusbar.root, bx, 0);
+  }
+#endif
   lv_obj_set_style_bg_color(g_statusbar.root, lv_color_hex(COLOR_BG), LV_PART_MAIN);
   lv_obj_set_style_bg_opa(g_statusbar.root, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_clear_flag(g_statusbar.root, LV_OBJ_FLAG_SCROLLABLE);
@@ -70153,9 +70364,28 @@ static lv_obj_t* hwBox(lv_obj_t* parent, int x, int y, int w, int h) {
   lv_obj_set_style_outline_pad(b, 1, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
   styleLookPress(b);
   hwGlass(b);
-  lv_obj_clear_flag(b, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_ON_FOCUS);
-  lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
+#if defined(WADA_LCARS)
+  if (lcarsOn()) {
+    // LCARS data field: square, black, marked by a Classic bar down its left edge
+    // instead of an outline (hwBoxLcars() picks the bar's colour). The bar is 3 px
+    // wider than the outline it replaces, which the right padding gives back.
+    lv_obj_set_style_radius(b, 0, LV_PART_MAIN);
+    lv_obj_set_style_border_side(b, LV_BORDER_SIDE_LEFT, LV_PART_MAIN);
+    lv_obj_set_style_border_width(b, 4, LV_PART_MAIN);
+    lv_obj_set_style_border_color(b, lv_color_hex(lcars::LILAC), LV_PART_MAIN);
+    lv_obj_set_style_pad_right(b, LV_MAX(0, SC(6) - 2), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(b, lv_color_hex(rgbMix(0x000000u, lcars::DIRTY_MAUVE, 90)), LV_PART_MAIN | LV_STATE_PRESSED);
+  }
+#endif
   return b;
+}
+// The LCARS bar colour of Home widget i: the Classic colours in turn.
+static inline void hwBoxLcars(lv_obj_t* b, int i) {
+#if defined(WADA_LCARS)
+  if (lcarsOn() && b) lv_obj_set_style_border_color(b, lv_color_hex(kLcarsNameColors[i % kLcarsNameColorCount]), LV_PART_MAIN);
+#else
+  (void)b; (void)i;
+#endif
 }
 
 // ---- Shared data -----------------------------------------------------------------
@@ -71155,7 +71385,16 @@ static void hwClockBuild(int i) {
   const lv_font_t* df = large ? &g_font_semi_14 : &g_font_12;   // the date line
   const int rest = large ? hwLh(df) + 2 * hwLh(&g_font_12) + SC(12) : hwLh(df);
   const lv_font_t* f = nullptr;
+#if defined(WADA_LCARS)
+  if (lcarsOn() && !hwClock12()) {   // LCARS numerals at any widget size they fit (24 h: digits only)
+    const lv_font_t* faces[2] = { lcarsClockFace(48), lcarsClockFace(40) };
+    for (const lv_font_t* c : faces)
+      if (hwLh(c) <= w.ph - rest && lv_txt_get_width(digits, strlen(digits), c, 0, LV_TEXT_FLAG_NONE) <= w.pw) { f = c; break; }
+  }
+  if (!f && large) {
+#else
   if (large) {
+#endif
     const lv_font_t* faces[2] = { &clock_font_48, &clock_font_40 };
     for (const lv_font_t* c : faces)
       if (hwLh(c) <= w.ph - rest && lv_txt_get_width(digits, strlen(digits), c, 0, LV_TEXT_FLAG_NONE) <= w.pw) { f = c; break; }
@@ -73871,6 +74110,7 @@ static void hwRebuild() {
       const int h = kHwSpanH[r.size] * g.ch + (kHwSpanH[r.size] - 1) * g.gap;
       HwInst& in = hwI(i);
       in.box = hwBox(s_hw_grid, g.x0 + r.col * (g.cw + g.gap), g.y0 + r.row * (g.ch + g.gap), w, h);
+      hwBoxLcars(in.box, i);
       in.size = r.size;
       const int border = s_theme_high_contrast ? 2 : 1;
       in.pw = w - 2 * SC(6) - 2 * border;
@@ -75412,6 +75652,11 @@ static void applyBootTheme() {
 #endif
   s_chat_icons_initials = touchPrefsGetChatIcons() != 0;
   bgTheme();   // last: it may change the background colour
+#if defined(WADA_LCARS)
+  // LCARS: the top band is the status row plus the elbow's arm under it. Set before
+  // the tabview sizes itself from STATUSBAR_H.
+  if (lcarsOn()) STATUSBAR_H = LCARS_ROW_H + LCARS_ARM_H;
+#endif
 }
 
 // Theme apply callback: runs for every object as it's created (chained after the
@@ -78420,7 +78665,8 @@ static void buildUiTree() {
 #if defined(DOC_NAV_POS)
     const uint8_t np = DOC_NAV_POS;   // capture builds: a position without touching the pref
 #else
-    const uint8_t np = touchPrefsGetNavPos();
+    uint8_t np = touchPrefsGetNavPos();
+    if (lcarsOn()) np = TOUCH_NAV_LEFT;   // LCARS: the sidebar under the elbow, always on the left
 #endif
     s_nav_rail = np == TOUCH_NAV_LEFT || np == TOUCH_NAV_RIGHT;
     s_nav_left = np == TOUCH_NAV_LEFT;
@@ -78520,6 +78766,13 @@ static void buildUiTree() {
     lv_obj_set_style_pad_row(tab_btns, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_ver(tab_btns, 0, LV_PART_ITEMS);
     lv_obj_set_style_text_line_space(tab_btns, -2, LV_PART_ITEMS);
+    if (lcarsOn()) {
+      // LCARS sidebar: black gaps between the blocks, and a gap to the content side.
+      lv_obj_set_style_pad_row(tab_btns, 3, LV_PART_MAIN);
+      lv_obj_set_style_pad_top(tab_btns, 3, LV_PART_MAIN);
+      lv_obj_set_style_pad_left(tab_btns, 0, LV_PART_MAIN);
+      lv_obj_set_style_pad_right(tab_btns, 4, LV_PART_MAIN);
+    }
   }
   lv_obj_add_event_cb(tab_btns, tabBarLookDrawCb, LV_EVENT_DRAW_PART_BEGIN, nullptr);   // MORE COLORS! tab hues
   lv_obj_add_event_cb(tab_btns, homeTabClickedCb, LV_EVENT_CLICKED, nullptr);   // Home re-tap toggles the drawer

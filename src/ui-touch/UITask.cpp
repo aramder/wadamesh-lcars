@@ -10261,6 +10261,11 @@ static void versionCheckUpdateUi() {
 // proxy maps /firmware-download/* → ALLFATHER-BV/meshcomod main/* on GitHub,
 // so the app-only .bin under prebuilt/releases/TOUCH/<tag>/<env>.bin is what we
 // fetch. Requires the dual-slot partition table (app1 ≥ image size).
+#if defined(WADA_LCARS)
+// The LCARS skin is not a release artifact: no Install update, beta channel or
+// test reports, so an official build cannot install over it (update over USB).
+#undef FIRMWARE_OTA_ENV
+#endif
 #ifndef FIRMWARE_OTA_ENV
 #define FIRMWARE_OTA_ENV ""
 #endif

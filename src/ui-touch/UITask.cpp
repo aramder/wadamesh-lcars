@@ -15257,6 +15257,13 @@ static void openQuickReplyPicker(LvChatPanel* p) {
   lv_obj_add_flag(card, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_scroll_dir(card, LV_DIR_VER);
   lv_obj_set_scrollbar_mode(card, LV_SCROLLBAR_MODE_AUTO);
+  if (lcarsOn()) {
+    // LCARS: rows scrolled past the card's top or bottom are cut at its edge: the
+    // border is drawn over them and the rounded corners clip them, instead of the
+    // pills running across the border.
+    lv_obj_set_style_border_post(card, true, LV_PART_MAIN);
+    lv_obj_set_style_clip_corner(card, true, LV_PART_MAIN);
+  }
   addCloseXBadge(card, qrSheetCloseCb);
 
   lv_obj_t* title = lv_label_create(card);
@@ -27050,7 +27057,11 @@ static void openContactActionSheet(uint32_t mesh_idx, bool is_repeater, const ch
   const int normal_col_gap = 6;
 #endif
   const int col_gap = fixed ? 6 : normal_col_gap;
-  const int half_w  = one_col ? body_w : (body_w - col_gap) / 2;
+  // LCARS: when the body scrolls, the buttons stop short of its right edge so the
+  // scrollbar runs in a gutter of its own instead of over the pills' round ends.
+  const int sb_gutter = (lcarsOn() && body_content_h > card_h - frame_h) ? 6 : 0;
+  const int btns_w  = body_w - sb_gutter;
+  const int half_w  = one_col ? btns_w : (btns_w - col_gap) / 2;
   int y   = 0;
   int col = 0;   // 0 = left column, 1 = right column (always 0 when one_col)
   // Tanmatsu rows grow with the panel; the Pager uses fixed-size chrome so text
@@ -27091,7 +27102,7 @@ static void openContactActionSheet(uint32_t mesh_idx, bool is_repeater, const ch
   auto mk_btn_full = [&](const char* label, lv_event_cb_t cb, uint32_t bg) {
     if (col == 1) { col = 0; y += btn_h + btn_gap; }
     lv_obj_t* b = lv_btn_create(body);
-    lv_obj_set_size(b, body_w, btn_h);
+    lv_obj_set_size(b, btns_w, btn_h);
     lv_obj_set_pos(b, 0, y);
     styleButton(b);
     lv_obj_set_style_pad_ver(b, 0, LV_PART_MAIN);
@@ -46386,7 +46397,8 @@ static void applyMapChrome(bool on) {
   if (s_map_page)
     lv_obj_set_style_bg_opa(s_map_page, on ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
   // ---- Status bar (lv_layer_sys, floats above the map) ----
-  if (g_statusbar.root) {
+  // LCARS: the map sits inside the frame, so the bar keeps its normal solid look.
+  if (g_statusbar.root && !lcarsOn()) {
     lv_obj_set_style_bg_opa(g_statusbar.root, on ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_opa(g_statusbar.root, on ? LV_OPA_TRANSP : LV_OPA_30, LV_PART_MAIN);
     // Night mode inverts the tiles to DARK, so the on-map chrome flips from black
@@ -46474,13 +46486,18 @@ static void makeMapTab(lv_obj_t* tab) {
   // right-edge buttons, sized from this width, sit beside the rail.
   k_map_canvas_w = tabContentW();
   k_map_canvas_h = lv_disp_get_ver_res(nullptr);
+  // LCARS: the map fills the panel inside the frame (right of the sidebar, under the
+  // elbow and its bar), which stay solid over it.
+  const lv_coord_t map_x = lcarsOn() ? TABBAR_W : 0;
+  const lv_coord_t map_y = lcarsOn() ? STATUSBAR_H : 0;
+  k_map_canvas_h -= map_y;
   mapComputeGridRadius();   // size the tile grid to cover this canvas edge-to-edge
   constexpr int kMapInfoH = 34;   // bottom info strip height (floats over the map)
 
   s_map_canvas = lv_obj_create(lv_scr_act());
   lv_obj_remove_style_all(s_map_canvas);
   lv_obj_set_size(s_map_canvas, k_map_canvas_w, k_map_canvas_h);
-  lv_obj_set_pos(s_map_canvas, 0, 0);
+  lv_obj_set_pos(s_map_canvas, map_x, map_y);
   lv_obj_set_style_bg_color(s_map_canvas, lv_color_hex(COLOR_FIELD), LV_PART_MAIN);
   lv_obj_set_style_bg_opa(s_map_canvas, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_clear_flag(s_map_canvas, LV_OBJ_FLAG_SCROLLABLE);

@@ -18,6 +18,7 @@ wadamesh-lcars is wadamesh (GPL-3.0, LVGL 8 touch firmware for MeshCore) with an
   - `initTouchFontFallbacks()`: Antonio at the head of each text font chain.
   - `lcarsEnsureContrast()`: the run-time contrast check on buttons.
   - `makeMapTab()` and `applyMapChrome()`: the map inside the frame.
+  - `lcarsSplashBuild()`, `lspFrameDrawCb()`, `lspLogoDrawCb()` and `lcarsSplashTick()`: the boot sequence. From black, the frame builds in, the Starfleet Command seal draws in and turns into the wadamesh mark, the bars wipe away and the UI fades up from black. It uses the stock splash's root, clock and tap-to-dismiss (`buildBootSplash()`, `splashTickCb()`); the timeline is the `lsp` namespace, run at half the splash clock (`lsp::SLOW`). The pre-LVGL boot screen in `src/main.cpp` stays black under `WADA_LCARS`, with no wadamesh logo.
 - `src/ui-touch/lcars_*.c`: generated Antonio fonts. Do not edit; regenerate with `scripts/build/gen-lcars-fonts.sh`.
 - `src/helpers/esp32/TouchPrefsStore.*`: the look ID `TOUCH_LOOK_LCARS` (4; 3 stays the Cardputer Zero's Phosphor) and its default on this build.
 - `src/ui-touch/device_caps.h` and `web/CMakeLists.txt`: the `WADA_SIM_TDECK` and `WADA_LCARS` options of the desktop simulator.
@@ -29,7 +30,7 @@ wadamesh-lcars is wadamesh (GPL-3.0, LVGL 8 touch firmware for MeshCore) with an
 - Keep upstream mergeable. Put new behaviour behind `WADA_LCARS` and keep each hook in `UITask.cpp` small. Do not reformat upstream code.
 - Anything that names an LCARS-only symbol (`lcars::ORANGE`, `LCARS_COL_W`) must sit inside `#if defined(WADA_LCARS)`, even behind an `if (lcarsOn())`: `lcarsOn()` is a constant false in other builds, but the code is still compiled. After touching shared code, build the stock T-Deck env too (`pio run -e LilyGo_TDeck_companion_radio_touch`) to prove other builds are unaffected.
 - To compile a feature out of the LCARS build, make its test a compile-time constant: `bgActive()` is `static constexpr bool ... { return false; }` under `WADA_LCARS`, and a block can be prefixed with `if (false)` there. The compiler and linker then drop the code (this removed the background options and saved 9,940 bytes).
-- Licensing: GPL-3.0 for the code, SIL OFL 1.1 for Antonio (`licenses/Antonio-OFL.txt` travels with the font data), the TheLCARS.com palette by permission with credit. LCARS and STAR TREK are CBS Studios trademarks: describe the project as an LCARS-style fan skin and ship no Star Trek logos or insignia.
+- Licensing: GPL-3.0 for the code, SIL OFL 1.1 for Antonio (`licenses/Antonio-OFL.txt` travels with the font data), the TheLCARS.com palette by permission with credit. LCARS and STAR TREK are CBS Studios trademarks: describe the project as an LCARS-style fan skin. It does ship Star Trek graphics: the boot sequence draws the United Federation of Planets seal captioned STARFLEET COMMAND (vector shapes drawn in code, no image files), by the owner's decision. Keep the trademark notice in the README and `LcarsPalette.h`.
 - In repository text (commits, docs, comments) refer to people by account handle, not real name. The README's credit to Michael Okuda, the designer of LCARS, is deliberate.
 
 ## Building

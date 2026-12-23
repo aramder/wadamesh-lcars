@@ -23,6 +23,7 @@ The first five are from the desktop simulator (below) at the T-Deck's 320x240; i
   - Frame: the top-left elbow with a segmented bar across the top, and the navigation as a sidebar of colored blocks.
   - Type: Antonio, a condensed face in the LCARS style, for all Latin text and the clocks.
   - Controls and fields: pill buttons with black text; Home widgets and Settings groups as square fields marked by a colored bar.
+  - Boot sequence: an LCARS frame builds in from black, the Starfleet Command seal draws in and turns into the wadamesh mark, then the bars wipe away and the UI fades up. Tap to skip it.
 - A build env of its own, `LilyGo_TDeck_lcars`: the stock T-Deck env plus `WADA_LCARS`.
 - The on-device update check and over-the-air updates are off in this build, so an official release can't install over the skin. Update over USB.
 
@@ -93,6 +94,7 @@ web/build-lcars/wadamesh-host --size 320x240
 - The LCARS Classic color palette and its role assignments come from [TheLCARS.com](https://www.thelcars.com), used with the author's permission and adapted for this firmware's 16-bit display. No CSS, HTML or images from that site are used: the firmware draws everything itself with LVGL.
 - Antonio by The Antonio Project Authors, under the SIL Open Font License 1.1 ([licenses/Antonio-OFL.txt](licenses/Antonio-OFL.txt)), from [google/fonts](https://github.com/google/fonts/tree/main/ofl/antonio).
 - LCARS and STAR TREK are trademarks of CBS Studios Inc. This project is a non-commercial fan work and isn't affiliated with or endorsed by CBS Studios or Paramount.
+- The boot sequence shows the United Federation of Planets seal with the caption STARFLEET COMMAND, drawn by the firmware from vector shapes. Both are Star Trek properties of CBS Studios Inc., used here in a non-commercial fan work.
 
 ## License
 

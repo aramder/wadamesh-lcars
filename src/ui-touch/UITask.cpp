@@ -3261,10 +3261,20 @@ static inline lv_coord_t statusBarCurH() { return s_round_chat_bar ? SB_CHAT_H :
 #else
 static inline lv_coord_t statusBarCurH() {
 #if defined(WADA_LCARS)
-  // Stop above the elbow's arm, which runs under the bar at either height.
-  if (lcarsOn()) return s_statusbar_tall ? (lv_coord_t)(STATUSBAR_H * 2 - LCARS_ARM_H) : LCARS_ROW_H;
+  // Where the header ends on screen, the elbow's arm included: pages lay their content
+  // out below this. A tall header gets a 3 px black gap under its arm, as between LCARS
+  // blocks, so nothing on a page touches the arm.
+  if (lcarsOn()) return s_statusbar_tall ? (lv_coord_t)(STATUSBAR_H * 2 + LCARS_GAP) : STATUSBAR_H;
 #endif
   return s_statusbar_tall ? (lv_coord_t)(STATUSBAR_H * 2) : STATUSBAR_H;
+}
+// The bar object's own height. Under LCARS it stops above the elbow's arm, which runs
+// under it at either height; everywhere else it is the header.
+static inline lv_coord_t statusBarRootH() {
+#if defined(WADA_LCARS)
+  if (lcarsOn()) return s_statusbar_tall ? (lv_coord_t)(STATUSBAR_H * 2 - LCARS_ARM_H) : LCARS_ROW_H;
+#endif
+  return statusBarCurH();
 }
 #endif
 // The 240 px wide header (#767, #833): the tall bar's top row is the same as on every
@@ -3300,6 +3310,23 @@ static void lcarsRaiseHeader() {
   if (n >= 2 && (lv_obj_get_child(layer, n - 1) != g_statusbar.root || lv_obj_get_child(layer, n - 2) != s_lcars_elbow)) {
     lv_obj_move_foreground(s_lcars_elbow);
     lv_obj_move_foreground(g_statusbar.root);
+    // A page placed at STATUSBAR_H starts under the header, and so does its scrollbar:
+    // the header hid its rounded top end and left a square-cut stub. Start the scrollbar
+    // of anything scrollable that begins under the header just below it.
+    const lv_coord_t below = statusBarCurH();
+    struct Walk {
+      static void run(lv_obj_t* o, lv_coord_t below, int depth) {
+        if (lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLLABLE)) {
+          lv_area_t a; lv_obj_get_coords(o, &a);
+          const lv_coord_t need = below - a.y1;
+          if (need > 0 && a.y2 > below && lv_obj_get_style_pad_top(o, LV_PART_SCROLLBAR) < need)
+            lv_obj_set_style_pad_top(o, need, LV_PART_SCROLLBAR);
+        }
+        if (depth >= 3) return;
+        for (uint32_t i = 0; i < lv_obj_get_child_cnt(o); ++i) run(lv_obj_get_child(o, i), below, depth + 1);
+      }
+    };
+    for (uint32_t i = 0; i + 2 < lv_obj_get_child_cnt(layer); ++i) Walk::run(lv_obj_get_child(layer, i), below, 0);
   }
 }
 #endif
@@ -3315,7 +3342,7 @@ static void statusBarSetTall(bool tall) {
   tall = false;
 #endif
   s_statusbar_tall = tall;
-  if (g_statusbar.root) lv_obj_set_height(g_statusbar.root, statusBarCurH());
+  if (g_statusbar.root) lv_obj_set_height(g_statusbar.root, statusBarRootH());
 #if defined(WADA_LCARS)
   // The elbow grows with the bar: its column runs down a tall header and the arm
   // moves to the header's bottom edge, between it and the page.
@@ -68676,8 +68703,8 @@ static void chatHeaderApply(bool chat_open) {
   // composer starts again from the generic placeholder.
   if (LvChatPanel* cp = navOpenChatPanel()) chatComposerPlaceholderSync(*cp);
 
-  // Layout across the full height of the tall bar.
-  const lv_coord_t bar_h = statusBarCurH();
+  // Layout across the full height of the tall bar (the object: under LCARS, above the arm).
+  const lv_coord_t bar_h = statusBarRootH();
   const lv_coord_t av_sz = lv_obj_get_style_width(g_statusbar.chat_avatar, LV_PART_MAIN);
   // The back target is the bar left of the avatar (statusBarTapCb closes the chat;
   // the avatar + title start chat_head, the chat-settings hit area). It was ~24 px,

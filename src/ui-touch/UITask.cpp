@@ -69001,6 +69001,11 @@ static void updateGlobalStatusBar() {
       if (n && lv_obj_get_child(lt, n - 1) != g_statusbar.root) lv_obj_move_foreground(g_statusbar.root);
     } else if (s_bar_fg) {
       lv_obj_move_background(g_statusbar.root);
+#if defined(WADA_LCARS)
+      // The elbow (opaque black behind its shapes) must stay under the bar, or it hides
+      // the bar's name, clock and icons: send it to the back after the bar, below it.
+      if (s_lcars_elbow) lv_obj_move_background(s_lcars_elbow);
+#endif
     }
     s_bar_fg = want_fg;
   }

@@ -25,6 +25,9 @@ static SntpClockPush s_sntp_push;
 #include "helpers/WifiRoam.h"                 // which saved network that rejoin tries next
 #include "ui-touch/i18n.h"                    // translated Pager transport-state alerts
 #include "wadamesh_mark_rgb.h"               // anti-aliased mesh-mark (RGB565) for the pre-LVGL boot screen
+#if defined(WADA_LCARS)
+#include "ui-touch/LcarsBootFrame.h"         // the LCARS boot frame, painted there instead
+#endif
 #include "ui-touch/TouchSleep.h"             // idle light-sleep controller (loopEnd called at end of loop())
 #include "ui-touch/device_caps.h"            // CAP_BLE_KEYBOARD: keyboard mode keeps the phone link paused from boot
 #endif
@@ -941,9 +944,23 @@ void setup() {
     // whose DISPLAY_CLASS is a core driver the 1.17 core's palette makes that WHITE
     // (the boot logo grew a white border). Graphical pre-LVGL screens stay dark.
     display.startFrame((ColorVal)0x0000);
+#if defined(WADA_LCARS)
+    // The LCARS build paints its boot frame instead of the mark: the LVGL boot
+    // sequence starts on this exact frame and draws the seal into it.
+    {
+      const int W = display.width(), H = display.height();
+      uint16_t row[480];
+      if (W <= (int)(sizeof row / sizeof row[0]))
+        for (int y = 0; y < H; ++y) {
+          lcars_boot::frameRow(y, row, W, H);
+          display.writePixelsRGB565(0, y, W, 1, row);
+        }
+    }
+#else
     display.writePixelsRGB565((display.width()  - WADAMESH_MARK_W) / 2,
                               (display.height() - WADAMESH_MARK_H) / 2,
                               WADAMESH_MARK_W, WADAMESH_MARK_H, WADAMESH_MARK_RGB565);
+#endif
     display.endFrame();
 #endif
   }

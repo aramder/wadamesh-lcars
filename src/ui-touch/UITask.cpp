@@ -74656,6 +74656,18 @@ static uint32_t    s_splash_born  = 0;         // millis() when built: a boot th
 static constexpr uint32_t kSplashHoldMs = 2400;   // the fade-out starts here
 static constexpr uint32_t kSplashFadeMs = 350;
 static UnderHidden s_splash_under;               // the UI, hidden while the splash animates over it
+#if defined(WADA_LCARS)
+// The LCARS boot sequence (lcarsSplashBuild): its own frame, seal and captions on the
+// same root, clock and tap-to-dismiss as the stock splash.
+static bool      s_splash_lcars = false;
+static lv_obj_t* s_lsp_frame    = nullptr;   // the frame: elbows, column, arms, pill
+static lv_obj_t* s_lsp_logo     = nullptr;   // the seal, then the mesh mark
+static lv_obj_t* s_lsp_txt[4]   = {};        // seal title, seal lines, mesh title, mesh lines
+static void lcarsSplashForget() {
+  s_lsp_frame = s_lsp_logo = nullptr;
+  for (lv_obj_t*& l : s_lsp_txt) l = nullptr;
+}
+#endif
 
 // Brand colours, not the theme's: the splash continues the pre-LVGL screen,
 // which looks the same whatever theme or accent the user picked.
@@ -74676,6 +74688,9 @@ static void splashRemove() {
   lv_obj_del(s_splash_root);
   s_splash_root = nullptr;
   s_splash_mark = s_splash_wm = s_splash_sub = nullptr;
+#if defined(WADA_LCARS)
+  lcarsSplashForget();
+#endif
 }
 
 static void splashTapDismissCb(lv_event_t* e) {
@@ -74691,6 +74706,9 @@ static void splashTapDismissCb(lv_event_t* e) {
   lv_obj_del_async(s_splash_root);
   s_splash_root = nullptr;
   s_splash_mark = s_splash_wm = s_splash_sub = nullptr;
+#if defined(WADA_LCARS)
+  lcarsSplashForget();
+#endif
 }
 
 static float splashClamp01(float v) { return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
@@ -74830,6 +74848,460 @@ static void splashLabelAt(lv_obj_t* l, uint32_t t, uint32_t from) {
   lv_obj_set_style_translate_y(l, (lv_coord_t)lroundf(8.0f * (1.0f - go)), LV_PART_MAIN);
 }
 
+#if defined(WADA_LCARS)
+// ============================================================
+// LCARS boot sequence
+// It starts on the LCARS frame the pre-LVGL boot screen painted (LcarsBootFrame.h),
+// so the hand-over does not move a pixel: the column's numbers blink on, the
+// Starfleet Command seal draws in (ring sweep, laurel leaves bottom to top, the
+// starfield), then the seal gives way
+// to the wadamesh mark: the ring and laurels fade, the stars fly onto the seven
+// nodes and the zigzags draw between them. Then the content fades, the arms pull
+// back into the column, the column's blocks slide off left one after another, and
+// the UI fades up from black (the stock splash's root fade). The timeline below is
+// in sequence time, which runs at 1/SLOW of the splash clock: about 13.2 s in all.
+// A tap dismisses it, as on the stock splash. Laid out for 320 x 240.
+// ============================================================
+namespace lsp {
+constexpr uint32_t SLOW        = 2;      // the sequence runs at half the splash clock's rate
+constexpr uint32_t MORPH       = 3150;   // the seal starts giving way to the mark (whole from 1650: a 3 s hold)
+constexpr uint32_t MORPH_MS    = 900;
+constexpr uint32_t CONTENT_OUT = 5300;   // the seal or mark and the captions fade (mark whole from 4050: a 2.5 s hold)
+constexpr uint32_t ARMS_OUT    = 5450;   // the arms pull back into the column
+constexpr uint32_t COLS_OUT    = 5750;   // the column's blocks slide off, 50 ms apart
+constexpr uint32_t DONE        = 6200;   // black: the UI fades up from here
+constexpr uint32_t FADE        = 400;
+constexpr lv_coord_t ARM_H = 14;         // the frame's arms, top and bottom
+constexpr lv_coord_t CX = 180, CY = 92;  // the seal's centre: middle of the frame's content area
+}
+
+static float s_lsp_fade = 1.0f;   // the content fade (CONTENT_OUT), applied in the draws
+static uint32_t lspClock() { return s_splash_clock / lsp::SLOW; }   // sequence time
+
+static float lspEaseOut(float f) { return 1.0f - (1.0f - f) * (1.0f - f) * (1.0f - f); }
+static float lspEaseIn(float f)  { return f * f; }
+static float lspAt(uint32_t t, uint32_t from, uint32_t ms) {
+  return splashClamp01(((float)t - (float)from) / (float)ms);
+}
+
+// The frame's left column, top to bottom: the top elbow, two blocks, the bottom
+// elbow, each with a number in black near its foot, as on the reference panels.
+struct LspCol { lv_coord_t y1, y2; uint32_t rgb; const char* num; };
+static const LspCol s_lsp_cols[4] = {
+  {   0,  61, lcars::BLUEY,        nullptr },
+  {  65, 117, lcars::ORANGE,       "47"    },
+  { 121, 150, lcars::TRUE_MAUVE,   "08"    },
+  { 154, 239, lcars::ALMOND_CREME, "21"    },
+};
+
+// How far a column block is off to the left: in place from the start (the boot
+// screen painted it), sliding off at the end.
+static lv_coord_t lspColOff(uint32_t t, int i) {
+  const float out = lspEaseIn(lspAt(t, lsp::COLS_OUT + 50u * i, 250));
+  return (lv_coord_t)lroundf(-(float)(LCARS_COL_W + LCARS_R_OUT + 4) * out);
+}
+
+// A column number blinks on: shown from `on`, off again for a beat, then on to stay.
+static bool lspNumShown(uint32_t t, int i) {
+  const uint32_t on = 150u + 110u * (uint32_t)i;
+  return t >= on && !(t >= on + 60u && t < on + 120u);
+}
+
+static void lspFrameDrawCb(lv_event_t* e) {
+  using namespace lcars;
+  lv_draw_ctx_t* dc = lv_event_get_draw_ctx(e);
+  lv_obj_t* o = lv_event_get_target(e);
+  if (!dc) return;
+  lv_area_t a; lv_obj_get_coords(o, &a);
+  const uint32_t t = lspClock();
+  const lv_coord_t X0 = a.x1, Y0 = a.y1, X2 = a.x2, Y2 = a.y2;
+  const lv_coord_t col_x2 = X0 + LCARS_COL_W - 1;
+  const lv_coord_t ah = lsp::ARM_H;
+
+  lv_draw_label_dsc_t ld;
+  lv_draw_label_dsc_init(&ld);
+  ld.font = &g_font_12;
+  ld.color = lv_color_black();
+  ld.align = LV_TEXT_ALIGN_RIGHT;
+
+  for (int i = 0; i < 4; ++i) {
+    const LspCol& c = s_lsp_cols[i];
+    const lv_coord_t dx = lspColOff(t, i);
+    const lv_coord_t y1 = Y0 + c.y1, y2 = (i == 3) ? Y2 : Y0 + c.y2;
+    if (dx <= -(LCARS_COL_W + LCARS_R_OUT)) continue;   // still off screen, or gone
+    const lv_area_t clip = { (lv_coord_t)(X0 + dx), y1, (lv_coord_t)(col_x2 + dx), y2 };
+    if (i == 0) {          // rounded top-left only
+      const lv_area_t sh = { (lv_coord_t)(X0 + dx), y1, (lv_coord_t)(col_x2 + dx + LCARS_R_OUT), (lv_coord_t)(y2 + LCARS_R_OUT) };
+      lcarsRectClipped(dc, sh, clip, c.rgb, LCARS_R_OUT);
+    } else if (i == 3) {   // rounded bottom-left only
+      const lv_area_t sh = { (lv_coord_t)(X0 + dx), (lv_coord_t)(y1 - LCARS_R_OUT), (lv_coord_t)(col_x2 + dx + LCARS_R_OUT), y2 };
+      lcarsRectClipped(dc, sh, clip, c.rgb, LCARS_R_OUT);
+    } else {
+      lcarsRectClipped(dc, clip, clip, c.rgb, 0);
+    }
+    if (c.num && lspNumShown(t, i)) {
+      // The number sits at the block's foot; the bottom elbow's at its top, under the gap.
+      const lv_coord_t ny = (i == 3) ? (lv_coord_t)(y1 + 1) : (lv_coord_t)(y2 - 14);
+      const lv_area_t na = { (lv_coord_t)(X0 + dx + 2), ny, (lv_coord_t)(col_x2 + dx - 3), (lv_coord_t)(ny + 14) };
+      lv_draw_label(dc, &ld, &na, c.num, nullptr);
+    }
+  }
+
+  // The arms are out from the start and pull back into the column at the end.
+  const float top_f = 1.0f - lspEaseIn(lspAt(t, lsp::ARMS_OUT, 300));
+  const float bot_f = 1.0f - lspEaseIn(lspAt(t, lsp::ARMS_OUT + 60, 300));
+  const lv_coord_t top_dx = lspColOff(t, 0), bot_dx = lspColOff(t, 3);
+
+  if (top_f > 0.0f) {
+    const lv_coord_t end = (lv_coord_t)(col_x2 + lroundf((float)(X2 - col_x2) * top_f)) + top_dx;
+    const lv_area_t clip = { (lv_coord_t)(col_x2 + 1 + top_dx), Y0, end, (lv_coord_t)(Y0 + ah - 1) };
+    // Segments: the elbow's colour, a long lilac bar, a red cap (the Classic top bar's run).
+    struct Seg { lv_coord_t x1, x2; uint32_t rgb; };
+    const Seg segs[] = { { (lv_coord_t)(col_x2 + 1), (lv_coord_t)(X0 + 129), BLUEY },
+                         { (lv_coord_t)(X0 + 133),   (lv_coord_t)(X0 + 262), LILAC },
+                         { (lv_coord_t)(X0 + 266),   X2,                     RED } };
+    for (const Seg& s : segs) {
+      const lv_area_t r = { (lv_coord_t)(s.x1 + top_dx), Y0, (lv_coord_t)(s.x2 + top_dx), (lv_coord_t)(Y0 + ah - 1) };
+      lcarsRectClipped(dc, r, clip, s.rgb, 0);
+    }
+    if (end > col_x2 + top_dx + LCARS_R_IN) {   // the concave fillet under the arm
+      const lv_coord_t fx = col_x2 + 1 + top_dx, fy = Y0 + ah;
+      const lv_area_t fil  = { fx, fy, (lv_coord_t)(fx + LCARS_R_IN - 1), (lv_coord_t)(fy + LCARS_R_IN - 1) };
+      const lv_area_t hole = { fx, fy, (lv_coord_t)(fx + 2 * LCARS_R_IN - 1), (lv_coord_t)(fy + 2 * LCARS_R_IN - 1) };
+      lcarsRectClipped(dc, fil, fil, BLUEY, 0);
+      lcarsRectClipped(dc, hole, fil, BLACK, LCARS_R_IN);
+    }
+  }
+
+  if (bot_f > 0.0f) {
+    // One bar with a rounded end, which follows the end as it runs out and back.
+    const lv_coord_t full = X0 + 205;
+    const lv_coord_t end = (lv_coord_t)(col_x2 + lroundf((float)(full - col_x2) * bot_f)) + bot_dx;
+    const lv_coord_t ay1 = Y2 - ah + 1;
+    const lv_area_t clip = { (lv_coord_t)(col_x2 + 1 + bot_dx), ay1, end, Y2 };
+    const lv_area_t sh = { (lv_coord_t)(col_x2 + 1 + bot_dx - 20), ay1, end, Y2 };
+    lcarsRectClipped(dc, sh, clip, ALMOND_CREME, ah / 2);
+    if (end > col_x2 + bot_dx + LCARS_R_IN) {   // the concave fillet over the arm
+      const lv_coord_t fx = col_x2 + 1 + bot_dx;
+      const lv_area_t fil  = { fx, (lv_coord_t)(ay1 - LCARS_R_IN), (lv_coord_t)(fx + LCARS_R_IN - 1), (lv_coord_t)(ay1 - 1) };
+      const lv_area_t hole = { fx, (lv_coord_t)(ay1 - 2 * LCARS_R_IN), (lv_coord_t)(fx + 2 * LCARS_R_IN - 1), (lv_coord_t)(ay1 - 1) };
+      lcarsRectClipped(dc, fil, fil, ALMOND_CREME, 0);
+      lcarsRectClipped(dc, hole, fil, BLACK, LCARS_R_IN);
+    }
+  }
+
+  // The pill at the bottom right slides out to the right at the end.
+  const float pill_f = 1.0f - lspEaseIn(lspAt(t, lsp::ARMS_OUT, 300));
+  if (pill_f > 0.0f) {
+    const lv_coord_t px = X0 + 250 + (lv_coord_t)lroundf(90.0f * (1.0f - pill_f));
+    const lv_area_t sh = { px, (lv_coord_t)(Y2 - ah + 1), (lv_coord_t)(X2 + 40), Y2 };
+    const lv_area_t clip = { px, (lv_coord_t)(Y2 - ah + 1), X2, Y2 };
+    lcarsRectClipped(dc, sh, clip, BLUEY, ah / 2);
+  }
+}
+
+// The seal's starfield, in units of the ring (inner ring radius 33): x, y, dot radius.
+static const int8_t s_lsp_dots[21][3] = {
+  {  6,-23,1}, { 12,-24,1}, { 21,-19,2}, {  0,-18,1}, { -5,-14,2}, {-15,-14,2}, { 21,-12,1},
+  { 20, -7,1}, { 25, -3,1}, { 16, -3,1}, {-24, -1,2}, { 27,  5,1}, { -3,  6,1}, {  4,  7,1},
+  {-17,  9,2}, {-25, 11,2}, {-18, 16,2}, { -6, 18,2}, {  5, 17,1}, { 22, 18,1}, {  9, 23,2},
+};
+// The three four-point stars: x, y, arm length.
+static const int8_t s_lsp_stars[3][3] = { { -9, 3, 9 }, { 6, -7, 7 }, { 12, 10, 6 } };
+static uint8_t s_lsp_dot_node[21];   // which mesh node each dot flies to (lcarsSplashBuild)
+
+// The wadamesh mark at 0.8 scale around the seal's centre: node n's offset.
+static lv_point_t lspNode(int n) {
+  return { (lv_coord_t)lroundf((float)(s_wmark_dots[n].x - 70) * 0.8f),
+           (lv_coord_t)lroundf((float)(s_wmark_dots[n].y - 42) * 0.8f) };
+}
+
+static void lspPoly(lv_draw_ctx_t* dc, lv_draw_rect_dsc_t* d, const float* xy, int n, lv_coord_t cx, lv_coord_t cy) {
+  lv_point_t p[6];
+  for (int i = 0; i < n && i < 6; ++i)
+    p[i] = { (lv_coord_t)(cx + lroundf(xy[2 * i])), (lv_coord_t)(cy + lroundf(xy[2 * i + 1])) };
+  lv_draw_polygon(dc, d, p, (uint16_t)n);
+}
+
+static void lspLogoDrawCb(lv_event_t* e) {
+  using namespace lcars;
+  lv_draw_ctx_t* dc = lv_event_get_draw_ctx(e);
+  lv_obj_t* o = lv_event_get_target(e);
+  if (!dc) return;
+  lv_area_t a; lv_obj_get_coords(o, &a);
+  const uint32_t t = lspClock();
+  const lv_coord_t cx = (a.x1 + a.x2 + 1) / 2, cy = (a.y1 + a.y2 + 1) / 2;
+  const float fade = s_lsp_fade;
+  if (fade <= 0.0f) return;
+  auto opa = [&](float v) { return (lv_opa_t)lroundf(255.0f * splashClamp01(v) * fade); };
+  const lv_point_t c = { cx, cy };
+
+  const float m  = lspAt(t, lsp::MORPH, lsp::MORPH_MS);   // the hand-over, 0..1
+  const float mr = splashClamp01(m / 0.45f);               // the seal's fade within it
+  const float seal = 1.0f - mr;
+
+  lv_draw_rect_dsc_t rd;
+  lv_draw_rect_dsc_init(&rd);
+  rd.bg_opa = LV_OPA_COVER;
+
+  if (seal > 0.0f) {
+    // The rings sweep in clockwise from the top, and shrink as they fade in the hand-over.
+    lv_draw_arc_dsc_t ad;
+    lv_draw_arc_dsc_init(&ad);
+    ad.color = lv_color_hex(ORANGE);
+    const float k = 1.0f - 0.35f * mr;
+    for (int ring = 0; ring < 2; ++ring) {
+      const float s = lspEaseOut(lspAt(t, 450 + 80u * ring, 450));
+      if (s <= 0.0f) continue;
+      ad.width = ring ? 2 : 5;
+      ad.opa = opa(seal);
+      const uint16_t r = (uint16_t)lroundf((ring ? 33.0f : 40.0f) * k);
+      const uint16_t end = (uint16_t)((270 + (int)lroundf(360.0f * s)) % 360);
+      if (s >= 1.0f) lv_draw_arc(dc, &ad, &c, r, 0, 360);
+      else           lv_draw_arc(dc, &ad, &c, r, 270, end);
+    }
+
+    // The laurels: nine leaves a side on an arc from the bottom round to the upper
+    // corners, each a kite leaning up the wreath and a little out. Bottom leaves first.
+    rd.bg_color = lv_color_hex(ORANGE);
+    const float spread = 6.0f * mr;
+    for (int k2 = 0; k2 < 9; ++k2) {
+      const float f = lspEaseOut(lspAt(t, 700 + 40u * k2, 160));
+      if (f <= 0.0f) continue;
+      rd.bg_opa = opa(seal);
+      const float th = (110.0f + (float)k2 * (128.0f / 8.0f)) * 3.14159265f / 180.0f;
+      for (int side = 0; side < 2; ++side) {
+        const float sx = side ? -1.0f : 1.0f;   // the right side mirrors the left
+        const float rx = cosf(th), ry = sinf(th);           // outward
+        const float tx = -sinf(th), ty = cosf(th);           // up the wreath
+        const float dx = 0.55f * rx + 0.83f * tx, dy = 0.55f * ry + 0.83f * ty;
+        const float bx = (46.0f + spread) * rx, by = (46.0f + spread) * ry;
+        const float L = 13.0f * f, w = 4.4f * f;
+        const float px = -dy, py = dx;
+        const float xy[8] = { bx, by,
+                              bx + dx * L * 0.4f + px * w, by + dy * L * 0.4f + py * w,
+                              bx + dx * L, by + dy * L,
+                              bx + dx * L * 0.4f - px * w, by + dy * L * 0.4f - py * w };
+        float mxy[8];
+        for (int i = 0; i < 4; ++i) { mxy[2 * i] = sx * xy[2 * i]; mxy[2 * i + 1] = xy[2 * i + 1]; }
+        lspPoly(dc, &rd, mxy, 4, cx, cy);
+      }
+    }
+    // The wreath's stems.
+    const float st = lspAt(t, 700, 400);
+    if (st > 0.0f) {
+      lv_draw_arc_dsc_t sd;
+      lv_draw_arc_dsc_init(&sd);
+      sd.color = lv_color_hex(ORANGE);
+      sd.width = 2;
+      sd.opa = opa(seal * st);
+      const uint16_t r = (uint16_t)lroundf(45.0f + spread);
+      lv_draw_arc(dc, &sd, &c, r, 110, 238);
+      lv_draw_arc(dc, &sd, &c, r, 302, 70);
+    }
+
+    // The three stars pop in, and shrink away first in the hand-over.
+    rd.bg_color = lv_color_hex(ALMOND_CREME);
+    for (int s = 0; s < 3; ++s) {
+      float f = lspAt(t, 950 + 90u * s, 260);
+      if (f <= 0.0f) continue;
+      f = (f < 1.0f ? f * (1.0f + 0.35f * sinf(3.14159265f * f)) : 1.0f) * (1.0f - splashClamp01(m / 0.35f));
+      if (f <= 0.02f) continue;
+      rd.bg_opa = opa(1.0f);
+      const float L = (float)s_lsp_stars[s][2] * f, w = L * 0.26f;
+      const float sx = s_lsp_stars[s][0], sy = s_lsp_stars[s][1];
+      const float v[8] = { sx, sy - L, sx + w, sy, sx, sy + L, sx - w, sy };
+      const float h[8] = { sx - L, sy, sx, sy - w, sx + L, sy, sx, sy + w };
+      lspPoly(dc, &rd, v, 4, cx, cy);
+      lspPoly(dc, &rd, h, 4, cx, cy);
+    }
+  }
+
+  // The starfield's dots fade in, then fly onto the mesh nodes in the hand-over.
+  const float fly = lspEaseOut(splashClamp01((m - 0.10f) / 0.50f));
+  if (m < 0.62f) {
+    rd.radius = LV_RADIUS_CIRCLE;
+    for (int i = 0; i < 21; ++i) {
+      const float f = lspAt(t, 950 + 15u * i, 300);
+      if (f <= 0.0f) continue;
+      const lv_point_t n = lspNode(s_lsp_dot_node[i]);
+      const float x = (float)s_lsp_dots[i][0] + ((float)n.x - (float)s_lsp_dots[i][0]) * fly;
+      const float y = (float)s_lsp_dots[i][1] + ((float)n.y - (float)s_lsp_dots[i][1]) * fly;
+      rd.bg_color = lv_color_mix(lv_color_white(), lv_color_hex(ORANGE), (uint8_t)(255.0f * fly));
+      rd.bg_opa = opa(f);
+      splashDisc(dc, &rd, (lv_coord_t)(cx + lroundf(x)), (lv_coord_t)(cy + lroundf(y)), s_lsp_dots[i][2]);
+    }
+  }
+
+  if (m <= 0.0f) return;
+
+  // The mark: the zigzags draw left to right between the nodes as they land.
+  lv_draw_line_dsc_t ln;
+  lv_draw_line_dsc_init(&ln);
+  ln.width = 4;
+  ln.round_start = ln.round_end = 1;
+  ln.color = lv_color_hex(ORANGE);
+  ln.opa = opa(1.0f);
+  const float g = splashClamp01((m - 0.50f) / 0.40f) * 4.0f;   // legs drawn, 0..4
+  auto pt = [&](const lv_point_t* pts, int i) {
+    return lv_point_t{ (lv_coord_t)(cx + lroundf((float)(pts[i].x - 70) * 0.8f)),
+                       (lv_coord_t)(cy + lroundf((float)(pts[i].y - 42) * 0.8f)) };
+  };
+  if (g > 0.0f) {
+    for (int z = 0; z < 2; ++z) {
+      const lv_point_t* pts = z ? s_wmark_bot : s_wmark_top;
+      for (int i = 0; i < 4 && (float)i < g; ++i) {
+        const lv_point_t p1 = pt(pts, i), p2f = pt(pts, i + 1);
+        const float part = splashClamp01(g - (float)i);
+        const lv_point_t p2 = { (lv_coord_t)(p1.x + lroundf((float)(p2f.x - p1.x) * part)),
+                                (lv_coord_t)(p1.y + lroundf((float)(p2f.y - p1.y) * part)) };
+        lv_draw_line(dc, &ln, &p1, &p2);
+      }
+    }
+  }
+  // Once the mark is whole, a short light runs along both zigzags every 1.2 s.
+  const uint32_t whole = lsp::MORPH + lsp::MORPH_MS;
+  if (t > whole) {
+    const float u = (float)((t - whole) % 1200u) / 1200.0f * 4.0f;   // legs along
+    const int leg = (int)u;
+    const float f0 = splashClamp01(u - (float)leg - 0.18f), f1 = splashClamp01(u - (float)leg + 0.18f);
+    ln.color = lv_color_hex(ALMOND_CREME);
+    for (int z = 0; z < 2 && leg < 4; ++z) {
+      const lv_point_t* pts = z ? s_wmark_bot : s_wmark_top;
+      const lv_point_t p1 = pt(pts, leg), p2 = pt(pts, leg + 1);
+      const lv_point_t q1 = { (lv_coord_t)(p1.x + lroundf((float)(p2.x - p1.x) * f0)), (lv_coord_t)(p1.y + lroundf((float)(p2.y - p1.y) * f0)) };
+      const lv_point_t q2 = { (lv_coord_t)(p1.x + lroundf((float)(p2.x - p1.x) * f1)), (lv_coord_t)(p1.y + lroundf((float)(p2.y - p1.y) * f1)) };
+      lv_draw_line(dc, &ln, &q1, &q2);
+    }
+  }
+
+  // The nodes land in turn, left to right: a white pop settling to almond creme, then
+  // a ring crosses the mark every 1.2 s while it holds.
+  lv_draw_rect_dsc_t rr;
+  lv_draw_rect_dsc_init(&rr);
+  rr.radius = LV_RADIUS_CIRCLE;
+  rr.bg_opa = LV_OPA_TRANSP;
+  rr.border_width = 2;
+  rr.border_color = lv_color_hex(AFRICAN_VIOLET);
+  rd.radius = LV_RADIUS_CIRCLE;
+  for (int n = 0; n < 7; ++n) {
+    const float f = splashClamp01((m - 0.55f - 0.06f * (float)s_wmark_step[n]) / 0.20f);
+    if (f <= 0.0f) continue;
+    const lv_point_t p = lspNode(n);
+    const lv_coord_t nx = cx + p.x, ny = cy + p.y;
+    float r = 5.0f;
+    if (f < 1.0f) r *= 1.0f + 0.5f * sinf(3.14159265f * f);
+    rd.bg_color = lv_color_mix(lv_color_hex(ALMOND_CREME), lv_color_white(), (uint8_t)(255.0f * f));
+    rd.bg_opa = opa(1.0f);
+    splashDisc(dc, &rd, nx, ny, (lv_coord_t)lroundf(r));
+    if (t > whole) {
+      const uint32_t since = (t - whole + 1200u - 110u * s_wmark_step[n]) % 1200u;
+      if (since < 700u) {
+        const float q = (float)since / 700.0f;
+        rr.border_opa = opa(0.75f * (1.0f - q));
+        splashDisc(dc, &rr, nx, ny, (lv_coord_t)(5.0f + 11.0f * q));
+      }
+    }
+  }
+}
+
+static void lspLogoExtCb(lv_event_t* e) { lv_event_set_ext_draw_size(e, 8); }
+
+static lv_obj_t* lspCaption(const char* txt, const lv_font_t* font, uint32_t rgb, lv_coord_t y) {
+  lv_obj_t* l = lv_label_create(s_splash_root);
+  lv_label_set_recolor(l, true);
+  lv_label_set_text(l, txt);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(l, 268);
+  lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+  lv_obj_set_style_text_font(l, font, LV_PART_MAIN);
+  lv_obj_set_style_text_color(l, lv_color_hex(rgb), LV_PART_MAIN);
+  lv_obj_set_style_text_opa(l, LV_OPA_TRANSP, LV_PART_MAIN);
+  lv_obj_set_pos(l, lsp::CX - 134, y);
+  return l;
+}
+
+static void lcarsSplashBuild() {
+  using namespace lcars;
+  s_lsp_fade = 1.0f;
+  // Each starfield dot flies to the nearest mesh node that still has room (three each).
+  uint8_t used[7] = {};
+  for (int i = 0; i < 21; ++i) {
+    int best = 0; int32_t bd = INT32_MAX;
+    for (int n = 0; n < 7; ++n) {
+      if (used[n] >= 3) continue;
+      const lv_point_t p = lspNode(n);
+      const int32_t ddx = p.x - s_lsp_dots[i][0], ddy = p.y - s_lsp_dots[i][1];
+      const int32_t d = ddx * ddx + ddy * ddy;
+      if (d < bd) { bd = d; best = n; }
+    }
+    s_lsp_dot_node[i] = (uint8_t)best;
+    used[best]++;
+  }
+
+  s_lsp_frame = lv_obj_create(s_splash_root);
+  lv_obj_remove_style_all(s_lsp_frame);
+  lv_obj_clear_flag(s_lsp_frame, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_size(s_lsp_frame, lv_disp_get_hor_res(nullptr), lv_disp_get_ver_res(nullptr));
+  lv_obj_set_pos(s_lsp_frame, 0, 0);
+  lv_obj_add_event_cb(s_lsp_frame, lspFrameDrawCb, LV_EVENT_DRAW_MAIN_END, nullptr);
+
+  // The seal's box: the laurels reach about 62 px from the centre.
+  s_lsp_logo = lv_obj_create(s_splash_root);
+  lv_obj_remove_style_all(s_lsp_logo);
+  lv_obj_clear_flag(s_lsp_logo, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_size(s_lsp_logo, 140, 130);
+  lv_obj_set_pos(s_lsp_logo, lsp::CX - 70, lsp::CY - 65);
+  lv_obj_add_event_cb(s_lsp_logo, lspLogoDrawCb, LV_EVENT_DRAW_MAIN_END, nullptr);
+  lv_obj_add_event_cb(s_lsp_logo, lspLogoExtCb, LV_EVENT_REFR_EXT_DRAW_SIZE, nullptr);
+  lv_obj_refresh_ext_draw_size(s_lsp_logo);
+
+  s_lsp_txt[0] = lspCaption("STARFLEET COMMAND", &g_font_semi_16, ALMOND_CREME, 151);
+  s_lsp_txt[1] = lspCaption("UNITED FEDERATION OF PLANETS \xE2\x80\xA2 UTOPIA PLANITIA\nENCRYPTED COMMUNICATION",
+                            &g_font_12, ORANGE, 172);
+  s_lsp_txt[2] = lspCaption("WADA#EB943A MESH#", &g_font_semi_16, ALMOND_CREME, 151);
+  s_lsp_txt[3] = lspCaption("MESHCORE COMMUNICATIONS NETWORK\nLCARS INTERFACE \xE2\x80\xA2 TOUCH BETA",
+                            &g_font_12, ORANGE, 172);
+  lv_obj_set_style_text_letter_space(s_lsp_txt[0], 2, LV_PART_MAIN);
+  lv_obj_set_style_text_letter_space(s_lsp_txt[2], 5, LV_PART_MAIN);
+}
+
+// Per frame: the captions' fades, and a redraw of only what moves.
+static void lcarsSplashTick(uint32_t t) {
+  using namespace lsp;
+  s_lsp_fade = 1.0f - lspAt(t, CONTENT_OUT, 250);
+  auto in = [&](uint32_t a, uint32_t b) { return t >= a && t <= b; };
+  if (in(950, 1650) || in(MORPH - 50, MORPH + 1200) || in(CONTENT_OUT - 50, CONTENT_OUT + 300)) {
+    const float v[4] = {
+      lspAt(t, 1000, 400) * (1.0f - lspAt(t, MORPH, 300)),
+      lspAt(t, 1150, 400) * (1.0f - lspAt(t, MORPH - 50, 300)),
+      lspAt(t, MORPH + 550, 400) * s_lsp_fade,
+      lspAt(t, MORPH + 700, 400) * s_lsp_fade,
+    };
+    for (int i = 0; i < 4; ++i)
+      if (s_lsp_txt[i]) lv_obj_set_style_text_opa(s_lsp_txt[i], (lv_opa_t)lroundf(255.0f * v[i]), LV_PART_MAIN);
+  }
+  // The frame redraws only while the numbers blink on (the last is on to stay at 600)
+  // and while it wipes away.
+  if (s_lsp_frame && (t < 700 || in(ARMS_OUT - 50, DONE))) lv_obj_invalidate(s_lsp_frame);
+  // The seal is still from 1650 ms (the last starfield dot is in at 1550) until the hand-over.
+  if (s_lsp_logo && (in(400, 1650) || in(MORPH - 50, CONTENT_OUT + 300))) lv_obj_invalidate(s_lsp_logo);
+}
+#endif
+
+static uint32_t splashHoldMs() {
+#if defined(WADA_LCARS)
+  if (s_splash_lcars) return lsp::DONE * lsp::SLOW;
+#endif
+  return kSplashHoldMs;
+}
+static uint32_t splashFadeMs() {
+#if defined(WADA_LCARS)
+  if (s_splash_lcars) return lsp::FADE * lsp::SLOW;
+#endif
+  return kSplashFadeMs;
+}
+
 static void splashTickCb(lv_timer_t*) {
   const uint32_t now = millis();
   uint32_t dt = now - s_splash_last;
@@ -74841,9 +75313,12 @@ static void splashTickCb(lv_timer_t*) {
   // so the fade reveals it. From the loop, not at build time: by now the boot has
   // opened what it opens (the drawer, the setup wizard, which hides the bar
   // itself and must keep it hidden).
-  if (t < kSplashHoldMs) hideUnder(s_splash_under);
-  else                   showUnder(s_splash_under);
-  if (t >= kSplashHoldMs + kSplashFadeMs || (uint32_t)(now - s_splash_born) > 15000u) {
+  const uint32_t hold = splashHoldMs(), fade = splashFadeMs();
+  if (t < hold) hideUnder(s_splash_under);
+  else          showUnder(s_splash_under);
+  // A boot that never settles still ends it: 15 s, or 10 s past the end of a longer sequence.
+  const uint32_t cap = hold + fade + 10000u > 15000u ? hold + fade + 10000u : 15000u;
+  if (t >= hold + fade || (uint32_t)(now - s_splash_born) > cap) {
     // How smoothly it ran: animation time against the wall time it took.
     Serial.printf("[BOOT] splash done: %lu ms of animation in %lu ms\n",
                   (unsigned long)t, (unsigned long)(now - s_splash_born));
@@ -74853,12 +75328,15 @@ static void splashTickCb(lv_timer_t*) {
 #if defined(HAS_TDECK_PRO)
   (void)t;   // e-paper: one still frame, then gone in one refresh
 #else
+#if defined(WADA_LCARS)
+  if (s_splash_lcars) lcarsSplashTick(lspClock());
+#endif
   if (t <= 1400) {   // the entrances (until 800 + 500 ms) still running
     splashLabelAt(s_splash_wm, t, 550);
     splashLabelAt(s_splash_sub, t, 800);
   }
-  if (t >= kSplashHoldMs) {
-    const float f = splashClamp01((float)(t - kSplashHoldMs) / (float)kSplashFadeMs);
+  if (t >= hold) {
+    const float f = splashClamp01((float)(t - hold) / (float)fade);
     lv_obj_set_style_opa(s_splash_root, (lv_opa_t)(255.0f * (1.0f - f * f)), LV_PART_MAIN);   // ease in
   }
   if (s_splash_mark) lv_obj_invalidate(s_splash_mark);
@@ -74888,6 +75366,19 @@ static void buildBootSplash() {
   lv_obj_add_flag(s_splash_root, LV_OBJ_FLAG_FLOATING);
   lv_obj_move_foreground(s_splash_root);
   lv_obj_add_event_cb(s_splash_root, splashTapDismissCb, LV_EVENT_CLICKED, nullptr);
+
+#if defined(WADA_LCARS)
+  // The LCARS look gets its own sequence on the same root, clock and dismissal.
+  s_splash_lcars = lcarsOn();
+  if (s_splash_lcars) {
+    lcarsSplashBuild();
+    s_splash_clock = 0;
+    s_splash_born = s_splash_last = millis();
+    s_splash_timer = lv_timer_create(splashTickCb, 30, nullptr);
+    (void)ink; (void)quiet;
+    return;
+  }
+#endif
 
   // The mark: the pre-LVGL bitmap's box (154 x 98), centred to the same pixel.
   s_splash_mark = lv_obj_create(s_splash_root);

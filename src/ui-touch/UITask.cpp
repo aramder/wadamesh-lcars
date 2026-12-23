@@ -3314,6 +3314,9 @@ static void lcarsRaiseHeader() {
     // the header hid its rounded top end and left a square-cut stub. Start the scrollbar
     // of anything scrollable that begins under the header just below it.
     const lv_coord_t below = statusBarCurH();
+    // The page was usually built this very tick: lay it out first, or its coordinates
+    // still read zero and it is skipped (the Display page's scrollbar was).
+    lv_obj_update_layout(layer);
     struct Walk {
       static void run(lv_obj_t* o, lv_coord_t below, int depth) {
         if (lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLLABLE)) {
@@ -3350,7 +3353,7 @@ static void statusBarSetTall(bool tall) {
   // The tall header is solid (no glass row), so the tabs move below it, as on the
   // V4-R8: settings pages and lists then scroll, and show their scrollbar, under the
   // header instead of behind it.
-  if (lcarsOn()) r8ResizeContentBelowStatusBar(tall ? (lv_coord_t)(STATUSBAR_H * 2) : STATUSBAR_H);
+  if (lcarsOn()) r8ResizeContentBelowStatusBar(statusBarCurH());   // with the 3 px gap under a tall header
   lcarsRaiseHeader();
 #endif
 #if defined(HELTEC_LORA_V4_R8)
@@ -48579,7 +48582,9 @@ static void openSettingsCategory(int cat) {
   // R8 starts the sheet itself below both rows so no visible content is untappable.
   s_settings_open_cat = cat;
   statusBarSetTall(true);
-#if defined(HELTEC_LORA_V4_R8)
+#if defined(HELTEC_LORA_V4_R8) || defined(WADA_LCARS)
+  // LCARS too: its tall header is solid, so a sheet starting under it hid the top of the
+  // page's scrollbar and left a stub peeking out below the arm. Start below the header.
   const lv_coord_t settings_top = statusBarCurH();
   const lv_coord_t settings_pad_top = 8;
 #elif defined(HAS_TDECK_PRO)
@@ -79031,6 +79036,8 @@ static void buildUiTree() {
     styleSurface(t, COLOR_BG, 0);
     lv_obj_set_scroll_dir(t, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(t, LV_SCROLLBAR_MODE_AUTO);
+    // LCARS: the scrollbar starts a gap below the frame's arm instead of against it.
+    if (lcarsOn()) lv_obj_set_style_pad_top(t, 3, LV_PART_SCROLLBAR);
     lv_obj_add_event_cb(t, scrollClampOnEndCb, LV_EVENT_SCROLL_END, nullptr);
   }
 

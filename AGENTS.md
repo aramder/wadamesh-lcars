@@ -18,7 +18,8 @@ wadamesh-lcars is wadamesh (GPL-3.0, LVGL 8 touch firmware for MeshCore) with an
   - `initTouchFontFallbacks()`: Antonio at the head of each text font chain.
   - `lcarsEnsureContrast()`: the run-time contrast check on buttons.
   - `makeMapTab()` and `applyMapChrome()`: the map inside the frame.
-  - `lcarsSplashBuild()`, `lspFrameDrawCb()`, `lspLogoDrawCb()` and `lcarsSplashTick()`: the boot sequence. From black, the frame builds in, the Starfleet Command seal draws in and turns into the wadamesh mark, the bars wipe away and the UI fades up from black. It uses the stock splash's root, clock and tap-to-dismiss (`buildBootSplash()`, `splashTickCb()`); the timeline is the `lsp` namespace, run at half the splash clock (`lsp::SLOW`). The pre-LVGL boot screen in `src/main.cpp` stays black under `WADA_LCARS`, with no wadamesh logo.
+  - `lcarsSplashBuild()`, `lspFrameDrawCb()`, `lspLogoDrawCb()` and `lcarsSplashTick()`: the boot sequence. The column's numbers blink on, the Starfleet Command seal draws in and turns into the wadamesh mark, the bars wipe away and the UI fades up from black. It uses the stock splash's root, clock and tap-to-dismiss (`buildBootSplash()`, `splashTickCb()`); the timeline is the `lsp` namespace, run at half the splash clock (`lsp::SLOW`), about 13.2 s.
+- `src/ui-touch/LcarsBootFrame.h`: the LCARS frame the pre-LVGL boot screen in `src/main.cpp` paints at power-on under `WADA_LCARS`, in place of the wadamesh mark. It covers the firmware's start-up (7 s after a reset, about 15 s after a power-on, which syncs the clock over Wi-Fi). The boot sequence starts on the same geometry, so change the frame in both places alike; the column numbers are not in it, since the boot screen has no Antonio.
 - `src/ui-touch/lcars_*.c`: generated Antonio fonts. Do not edit; regenerate with `scripts/build/gen-lcars-fonts.sh`.
 - `src/helpers/esp32/TouchPrefsStore.*`: the look ID `TOUCH_LOOK_LCARS` (4; 3 stays the Cardputer Zero's Phosphor) and its default on this build.
 - `src/ui-touch/device_caps.h` and `web/CMakeLists.txt`: the `WADA_SIM_TDECK` and `WADA_LCARS` options of the desktop simulator.
@@ -45,7 +46,7 @@ pio run -e LilyGo_TDeck_lcars -t upload       # build and flash over USB
 - PlatformIO mangles some `build_flags`: `-U NAME` did not take effect, and `-D NAME='""'` (an empty string) produced "macro names must be identifiers". Change such macros in code instead. That is why `FIRMWARE_OTA_ENV` is emptied in `UITask.cpp` under `WADA_LCARS`, which keeps the on-device update check and OTA off so an official build can't replace the skin.
 - A build's pre-scripts regenerate `src/ui-touch/lua_builtin.h` with Windows line endings. The content is unchanged; restore it with `git checkout -- src/ui-touch/lua_builtin.h` before committing.
 - A local build has no release tag: the device reports the version `v1.19.0-touch` and a stale build date from `src/MyMesh.h`. That is expected.
-- Flash budget: each OTA app slot is 4,063,232 bytes. At the time of writing the LCARS build uses 3,963,365 bytes (97.5%) and the stock T-Deck build 3,909,577. Check the `Flash:` line after every change that adds data, especially fonts.
+- Flash budget: each OTA app slot is 4,063,232 bytes. At the time of writing the LCARS build uses 3,971,865 bytes (97.8%) and the stock T-Deck build 3,909,577. Check the `Flash:` line after every change that adds data, especially fonts.
 
 ## Flashing and backups
 

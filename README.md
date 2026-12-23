@@ -45,7 +45,7 @@ The skin builds only for the LilyGo T-Deck and T-Deck Plus today, through the `L
 | LilyGo T-Watch S3, M5Stack Cardputer Zero | Not supported | The watch's 240x240 screen is too small for the frame; the Cardputer Zero is a Linux build of the Pager layout |
 | Attaky Mesh Series | Not built | Its screen size isn't checked here; driven by a D-pad as well as touch |
 
-The skin costs 53,788 bytes of flash over the stock T-Deck build (3,963,365 against 3,909,577 bytes, from the build logs), most of it the Antonio fonts. On the T-Deck that leaves about 100 KB free in each 3.875 MB app slot; a board with less room may need some fonts dropped.
+The skin costs 62,288 bytes of flash over the stock T-Deck build (3,971,865 against 3,909,577 bytes, from the build logs), most of it the Antonio fonts. On the T-Deck that leaves about 89 KB free in each 3.875 MB app slot; a board with less room may need some fonts dropped.
 
 Based on wadamesh beta_112, upstream's stable build. The fork moves to new upstream stable tags as they're released.
 

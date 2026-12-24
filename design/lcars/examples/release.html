@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<!--
+  wadamesh-lcars LCARS-style system: example release page. The double-elbow frame with a
+  wide header cascade and a pill grid, a record and a row-labeled table of release details.
+  The model for /install/. Version, board and flash figures follow lcars-v1.0.0 and
+  AGENTS.md; the checksum is a placeholder.
+
+  wadamesh-lcars is an unofficial LCARS-style fan skin for wadamesh (GPL-3.0).
+  LCARS and STAR TREK are trademarks of CBS Studios Inc.; this project is not
+  affiliated with or endorsed by them. Colors: the LCARS Classic palette from
+  TheLCARS.com, used with permission. Antonio font: SIL Open Font License 1.1.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release · wadamesh-lcars</title>
+<meta name="description" content="Example LCARS-style release page for wadamesh-lcars.">
+<meta name="copyright" content="wadamesh-lcars: unofficial LCARS-style fan skin for wadamesh (GPL-3.0). LCARS and STAR TREK are trademarks of CBS Studios Inc.; not affiliated with or endorsed by them. Palette by TheLCARS.com, used with permission. Antonio font: SIL OFL 1.1.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lcars.css">
+<script src="../lcars.js" defer></script>
+</head>
+<body>
+<div class="lcars double boot">
+  <div class="stack" style="--d:0">
+    <div class="cap" style="--c:var(--orange)">LCARS <span class="rnd">2329</span></div>
+    <div class="elbow up"><span class="code">01-<span class="rnd">23564</span></span></div>
+  </div>
+  <header style="--d:1">
+    <h1>Firmware release</h1>
+    <div class="cascade wide" data-cols="13" data-rows="6" data-row-colors="almond-creme almond-creme orange orange orange african-violet" aria-hidden="true"></div>
+    <nav class="pill-grid" aria-label="Pages">
+      <a class="pill tall" href="document.html" style="--c:var(--bluey)">Docs</a>
+      <a class="pill tall" href="#install" style="--c:var(--butterscotch)">Install</a>
+      <a class="pill tall" href="https://github.com/aramder/wadamesh-lcars/releases" style="--c:var(--true-mauve)">Releases</a>
+      <button class="pill tall" style="--c:var(--red)" data-motion-toggle>Motion off</button>
+    </nav>
+  </header>
+  <div class="bar upper" style="--d:2">
+    <span class="arm" style="--af:5"></span><span class="spacer" style="--c:var(--orange)"></span><span style="--c:var(--true-mauve);--f:2"></span><span style="--c:var(--true-mauve);--f:5"></span><span style="--c:var(--red);--f:.6"></span>
+  </div>
+  <div class="elbow down" style="--d:3"><span class="code">02-<span class="rnd">24156</span></span></div>
+  <div class="bar lower" style="--d:4">
+    <span class="arm" style="--af:5"></span><span class="spacer" style="--c:var(--orange)"></span><span style="--c:var(--butterscotch);--f:2"></span><span style="--c:var(--true-mauve);--f:5"></span><span style="--c:var(--red);--f:.6"></span>
+  </div>
+
+  <nav class="rail menu" style="--d:5" aria-label="Site">
+    <a href="https://aramd.net/" style="--c:var(--red);--f:1"><span class="item">Home</span><span class="code">03-<span class="rnd">41248</span></span></a>
+    <a href="release.html" aria-current="page" style="--c:var(--orange);--f:1"><span class="item">Install</span><span class="code">04-<span class="rnd">14702</span></span></a>
+    <a href="document.html" style="--c:var(--butterscotch);--f:1"><span class="item">Docs</span><span class="code">05-<span class="rnd">32456</span></span></a>
+    <a href="monitor.html" style="--c:var(--bluey);--f:1"><span class="item">Monitor</span><span class="code">06-<span class="rnd">54898</span></span></a>
+    <a href="https://github.com/aramder/wadamesh-lcars/releases" style="--c:var(--true-mauve);--f:1"><span class="item">Releases</span><span class="code">07-<span class="rnd">2215</span></span></a>
+    <div aria-hidden="true" style="--c:var(--almond);--f:2.4">08-<span class="rnd">7731</span></div>
+  </nav>
+
+  <main style="--d:6">
+    <section class="panel">
+      <p class="banner">Release lcars-v1.0.0</p>
+
+      <div class="record">
+        <h2 class="record-title">wadamesh-lcars</h2>
+        <p class="record-sub">LCARS-style skin for wadamesh</p>
+        <dl>
+          <dt>Board</dt><dd>LilyGo T-Deck, T-Deck Plus</dd>
+          <dt>Base</dt><dd>wadamesh beta_112</dd>
+          <dt>Channel</dt><dd>Stable</dd>
+        </dl>
+      </div>
+
+      <div class="indicator" aria-hidden="true">
+        <div class="cells">
+          <i style="--c:var(--almond)"></i><i style="--c:var(--almond)"></i><i style="--c:var(--almond)"></i><i style="--c:var(--barley)"></i><i style="--c:var(--barley)"></i><i style="--c:var(--barley)"></i><i style="--c:var(--orange)"></i><i style="--c:var(--orange)"></i><i style="--c:var(--orange)"></i><i style="--c:var(--red)"></i>
+          <b class="cursor up still" style="--pos:.95"></b>
+        </div>
+        <span class="key" style="--c:var(--orange)">Flash</span>
+      </div>
+
+      <div class="fields" id="install">
+        <div class="field">
+          <div class="field-label"><span class="code">06-1001</span>Version</div>
+          <div class="field-value">lcars-v1.0.0</div>
+        </div>
+        <div class="field" style="--c:var(--butterscotch)">
+          <div class="field-label" style="--lc:var(--butterscotch)"><span class="code">07-2214</span>Board</div>
+          <div class="field-value">LilyGo T-Deck <small>and T-Deck Plus</small></div>
+        </div>
+        <div class="field" style="--c:var(--african-violet)">
+          <div class="field-label" style="--lc:var(--african-violet)"><span class="code">08-3971</span>Flash used</div>
+          <div class="field-value">3,971,865 bytes <small>97.8 % of the app slot</small></div>
+        </div>
+        <div class="field" style="--c:var(--true-mauve)">
+          <div class="field-label" style="--lc:var(--true-mauve)"><span class="code">09-0256</span>SHA-256</div>
+          <div class="field-value"><span class="tag" style="--c:var(--true-mauve)">PLACEHOLDER 3F2A·91C0·77D4</span></div>
+        </div>
+      </div>
+
+      <button class="pill big">Install</button>
+      <div class="callout"><p>Back up first: <span class="tag">Settings › Backups › Export</span>. The file holds your node's private key, so keep it private.</p></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

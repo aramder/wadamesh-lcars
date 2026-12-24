@@ -54,14 +54,19 @@
     <a href="#frame" style="--c:var(--bluey);--f:1.4">03 Frame</a>
     <a href="#controls" style="--c:var(--butterscotch);--f:1">04 Controls</a>
     <a href="#readouts" style="--c:var(--true-mauve);--f:1">05 Readouts</a>
-    <a href="#motion" style="--c:var(--barley);--f:.8">06 Motion</a>
-    <a href="examples/terminal.html" style="--c:var(--orange);--f:1.2">Terminal</a>
-    <a href="examples/document.html" style="--c:var(--lilac);--f:1.2">Document</a>
+    <a href="#instruments" style="--c:var(--red);--f:1">07 Instruments</a>
+    <a href="#motion" style="--c:var(--barley);--f:.8">08 Motion</a>
+    <a href="examples/release.html" style="--c:var(--orange);--f:1">Release</a>
+    <a href="examples/monitor.html" style="--c:var(--bluey);--f:1">Monitor</a>
+    <a href="examples/terminal.html" style="--c:var(--almond);--f:1">Terminal</a>
+    <a href="examples/document.html" style="--c:var(--lilac);--f:1">Document</a>
+    <a href="experimental/scan.html" style="--c:var(--dusty-mauve);--f:1">Scan (exp.)</a>
   </nav>
 
   <main class="with-cascade" style="--d:4">
     <section class="panel">
       <div class="status"><span class="light blink" aria-hidden="true"></span><span>Library online</span><span class="value">15 colors · 1 face</span></div>
+      <p>The rail on this page links to its sections. On a site page the rail is a plain-text menu (<span class="tag">.rail.menu</span>): a readable word at the top left of each block, its code small at the bottom right. See <a href="examples/release.html">Release</a>.</p>
 
       <div class="section-bar" id="palette"><h2>Palette</h2></div>
       <p>The 15 LCARS Classic colors from TheLCARS.com. Each fill shows the contrast of black text on it. The two dark fills carry no labels.</p>
@@ -107,6 +112,10 @@
       <p>Segments are separated by a black gap. Widths vary and only the last segment rounds off. A label can sit in a bar as colored text on black.</p>
       <div class="bar demo-bar"><span style="--c:var(--orange);--f:3"></span><span style="--c:var(--almond);--f:1"></span><span class="label" style="--c:var(--african-violet)">Subspace</span><span style="--c:var(--african-violet);--f:4"></span><span style="--c:var(--butterscotch);--f:.6"></span></div>
       <div class="bar demo-bar"><span style="--c:var(--bluey);--f:1"></span><span style="--c:var(--bluey);--f:1"></span><span style="--c:var(--bluey);--f:1"></span><span style="--c:var(--lilac);--f:6"></span><span style="--c:var(--red);--f:.5"></span></div>
+      <p>The last segment can be a link: black text on its fill, in the bar's rounded end. Every page puts the way back to aramd.net there.</p>
+      <div class="bar demo-bar"><span style="--c:var(--orange);--f:4"></span><span style="--c:var(--almond);--f:1"></span><span class="label">T-Deck</span><span style="--c:var(--butterscotch);--f:1"></span><a href="https://aramd.net/">aramd.net</a></div>
+      <h3>Double frame</h3>
+      <p>Two elbows turn toward each other, so two bars run side by side. The header zone above holds a big title, a wide cascade and a grid of tall pills. Both bars use the same segment shares, so the square breaks line up. See <a href="examples/release.html">Release</a> and <a href="examples/monitor.html">Monitor</a>.</p>
 
       <h3>Section bars</h3>
       <div class="section-bar" style="--c:var(--butterscotch)"><h2>Navigation</h2></div>
@@ -159,11 +168,52 @@
       <div class="callout" style="--c:var(--bluey)"><p>Nothing is uploaded. This page only talks to your device over USB.</p></div>
       <div class="callout alert"><p>This browser can't reach USB devices.</p></div>
 
+      <div class="section-bar" id="instruments" style="--c:var(--red)"><h2>Instruments</h2></div>
+      <p>Pieces for data and devices. Each is plain and readable at rest; the moving parts are calm and stop with the motion switch.</p>
+      <h3>Field rows</h3>
+      <div class="fields">
+        <div class="field"><div class="field-label"><span class="code">06-1001</span>Version</div><div class="field-value">lcars-v1.0.0</div></div>
+        <div class="field" style="--c:var(--african-violet)"><div class="field-label" style="--lc:var(--african-violet)"><span class="code">08-3971</span>Flash used</div><div class="field-value">3,971,865 bytes <small>97.8 %</small></div></div>
+        <div class="field trace" style="--c:var(--barley)"><div class="field-label" style="--lc:var(--bluey)"><span class="code">04-<span class="rnd">224353</span></span>Trace</div><div class="field-value" style="min-height:4.6rem"><svg data-wave="calm" style="--wc:var(--barley)"></svg><b>-98 dBm</b></div></div>
+      </div>
+      <h3>Indicator strips</h3>
+      <div class="indicator" aria-hidden="true">
+        <div class="cells"><i style="--c:var(--almond)"></i><i style="--c:var(--almond)"></i><i style="--c:var(--barley)"></i><i style="--c:var(--barley)"></i><i style="--c:var(--orange)"></i><i style="--c:var(--orange)"></i><i style="--c:var(--red)"></i><b class="cursor up"></b></div>
+        <span class="key" style="--c:var(--orange)">TX</span>
+        <div class="cells fine"><i style="--c:var(--true-mauve)"></i><i style="--c:var(--true-mauve)"></i><i style="--c:var(--true-mauve)"></i><i style="--c:var(--bluey)"></i><i style="--c:var(--bluey)"></i><i style="--c:var(--bluey)"></i><i style="--c:var(--bluey)"></i><i style="--c:var(--almond)"></i><i style="--c:var(--almond)"></i><i style="--c:var(--red)"></i><i style="--c:var(--red)"></i><i style="--c:var(--red)"></i><b class="cursor down" style="--dur:15s"></b></div>
+        <span class="key" style="--c:var(--almond-creme)">RX</span>
+      </div>
+      <h3>Graph panel and bracket meter</h3>
+      <div class="specimen" style="align-items:flex-start">
+        <div class="graph" style="flex:1 1 20rem;margin:0">
+          <p class="graph-title">Noise floor</p>
+          <div class="graph-body"><svg data-wave></svg></div>
+          <div class="ticks"><span>-10</span><span>-20</span><span>-30</span><span>-40</span><span>-50</span></div>
+        </div>
+        <div class="bracket" style="--h:13rem">
+          <ol class="scale"><li>10</li><li style="--t:var(--orange)">20</li><li style="--t:var(--orange)">30</li><li>40</li></ol>
+          <div class="frame"><div class="column"><span style="--t:var(--true-mauve)"></span><span style="--t:var(--orange)"></span><span style="--t:var(--almond-creme);--f:2"></span></div><span class="blip" data-drift style="--v:.4"></span></div>
+        </div>
+      </div>
+      <h3>Leader callout</h3>
+      <div class="leader-host" style="height:7rem">
+        <span class="light" style="position:absolute;left:2rem;top:5rem;--c:var(--bluey)"></span>
+        <div class="leader" style="--x:2.5rem;--y:5.5rem;--w:4rem;--h:4rem"><div class="leader-text">23648879 <b>•</b> 1347<br>16546549 <b>•</b> 2034</div></div>
+      </div>
+      <h3>Record</h3>
+      <div class="record">
+        <h2 class="record-title">Relay Bravo</h2>
+        <p class="record-sub">Repeater node</p>
+        <dl><dt>Key</dt><dd>7F3A·C219</dd><dt>Heard</dt><dd>2 min ago</dd><dt>Path</dt><dd>2 hops</dd></dl>
+      </div>
+      <p>The sub-frame (a small frame with its column on the right) and the tall pill grid are in <a href="examples/monitor.html">Monitor</a>.</p>
+
       <div class="section-bar" id="motion" style="--c:var(--barley)"><h2>Motion</h2></div>
       <p>The frame powers up piece by piece, lights blink, a few blocks flicker, codes change and the cascade rewrites itself. With reduced motion set in the system, all of it stands still.</p>
       <div class="specimen">
         <button class="pill" style="--c:var(--barley)" onclick="const f=document.querySelector('.lcars.boot');f.classList.remove('boot');void f.offsetWidth;f.classList.add('boot')">Power up</button>
         <button class="pill" style="--c:var(--red)" data-alert-toggle aria-pressed="false">Red alert</button>
+        <button class="pill" style="--c:var(--bluey)" data-motion-toggle>Motion off</button>
         <span class="flick" style="color:var(--accent);font-size:1.4rem;text-transform:uppercase">Flicker</span>
         <span class="blink" style="color:var(--link);font-size:1.4rem;text-transform:uppercase">Blink</span>
       </div>

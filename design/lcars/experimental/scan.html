@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--
+  EXPERIMENTAL. wadamesh-lcars mesh scan view: a made-up map of traces and nodes with a
+  target that hops along a route, in the double-elbow frame. Not for user-facing pages
+  until it has been tuned for usability. See design/lcars/README.md.
+
+  wadamesh-lcars is an unofficial LCARS-style fan skin for wadamesh (GPL-3.0).
+  LCARS and STAR TREK are trademarks of CBS Studios Inc.; this project is not
+  affiliated with or endorsed by them. Colors: the LCARS Classic palette from
+  TheLCARS.com, used with permission. Antonio font: SIL Open Font License 1.1.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesh scan (experimental) · wadamesh-lcars</title>
+<meta name="description" content="Experimental LCARS-style mesh scan view for wadamesh-lcars.">
+<meta name="robots" content="noindex">
+<meta name="copyright" content="wadamesh-lcars: unofficial LCARS-style fan skin for wadamesh (GPL-3.0). LCARS and STAR TREK are trademarks of CBS Studios Inc.; not affiliated with or endorsed by them. Palette by TheLCARS.com, used with permission. Antonio font: SIL OFL 1.1.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lcars.css">
+<link rel="stylesheet" href="scan.css">
+<script src="../lcars.js" defer></script>
+<script src="scan.js" defer></script>
+</head>
+<body>
+<div class="lcars double boot">
+  <div class="stack" style="--d:0">
+    <div class="cap" style="--c:var(--true-mauve)">LCARS <span class="rnd">23295</span></div>
+    <div class="elbow up"><span class="code">01-<span class="rnd">23564</span></span></div>
+  </div>
+  <header style="--d:1">
+    <h1>Mesh scan 2458</h1>
+    <div class="cascade wide" data-cols="20" data-rows="6" data-row-colors="almond-creme" aria-hidden="true"></div>
+  </header>
+  <div class="bar upper" style="--d:2">
+    <span class="arm" style="--af:5"></span><span class="spacer" style="--c:var(--orange)"></span><span style="--c:var(--true-mauve);--f:2"></span><span style="--c:var(--true-mauve);--f:5"></span><span style="--c:var(--red);--f:.6"></span>
+  </div>
+  <div class="elbow down" style="--d:3"><span class="code">02-<span class="rnd">24156</span></span></div>
+  <div class="bar lower" style="--d:4">
+    <span class="arm" style="--af:5"></span><span class="spacer" style="--c:var(--orange)"></span><span style="--c:var(--butterscotch);--f:2"></span><span style="--c:var(--true-mauve);--f:5"></span><span style="--c:var(--red);--f:.6"></span>
+  </div>
+
+  <nav class="rail" style="--d:5" aria-hidden="true">
+    <div style="--c:var(--bluey);--f:1.6">03-<span class="rnd">41248</span></div>
+    <div style="--c:var(--orange);--f:.5">04-<span class="rnd">14702</span></div>
+    <div style="--c:var(--butterscotch);--f:2.6">05-<span class="rnd">32456</span></div>
+  </nav>
+
+  <main class="scan-main" style="--d:6">
+    <div class="scan-map">
+      <div class="scan-node">Node --</div>
+      <div class="scan-readout">Scan parameters <span data-scan-counter>4077526</span></div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

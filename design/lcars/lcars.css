@@ -111,10 +111,15 @@ body {
 /* Segmented bars. Each <span> is a segment: --c sets its color, --f its share of the width. */
 .bar { display: flex; gap: var(--gap); min-width: 0; }
 .bar > span { background: var(--c, var(--accent)); flex: var(--f, 1) 1 0; min-width: 1rem; }
-.bar > span.arm { flex: 0 0 var(--fillet); }   /* joins the elbow: same color, no gap, no radius */
+.bar > span.arm { flex: var(--af, 0) 1 var(--fillet); min-width: var(--fillet); }   /* joins the elbow: same color, no gap, no radius. --af lets it run on along the bar. */
 .bar.top > span.arm { --c: var(--frame-top); }
 .bar.bot > span.arm { --c: var(--frame-bottom); }
 .bar > span:last-child { border-radius: 0 calc(var(--arm) / 2) calc(var(--arm) / 2) 0; }
+/* A bar segment that is a link: black text on its fill. As the last segment it takes the
+   bar's rounded end, which is where the way back to aramd.net goes on every page. */
+.bar > a { flex: 0 0 auto; display: flex; align-items: center; padding: 0 1.1rem 0 .7rem; background: var(--c, var(--accent)); color: var(--on-fill); font-size: 1.15rem; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; }
+.bar > a:last-child { border-radius: 0 calc(var(--arm) / 2) calc(var(--arm) / 2) 0; }
+.bar > a:hover, .bar > a:focus-visible { background: var(--almond-creme); color: var(--on-fill); outline: none; }
 .bar > .label {
   flex: 0 0 auto; background: none; padding: 0 .6rem;
   color: var(--c, var(--accent)); font-size: 2.2rem; line-height: var(--arm);
@@ -142,6 +147,13 @@ body {
 /* Rail blocks that are links act as the page's navigation. */
 .rail > a:hover { background: var(--almond-creme); }
 .rail > a[aria-current="page"] { background: var(--accent); }
+
+/* Rail menu: the rail as a plain-text menu. Each link shows a readable word at the top
+   left, the way a site menu does, with its code kept small at the bottom right. */
+.rail.menu > a { flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 3.6rem; padding: .35rem .6rem .3rem; }
+.rail.menu .item { text-align: left; text-transform: none; font-size: 1.4rem; line-height: 1.1; letter-spacing: .02em; }
+.rail.menu .code { align-self: flex-end; font-size: .95rem; line-height: 1; opacity: .8; }
+.rail.menu > a[aria-current="page"] .item::after { content: " \25C2"; }   /* a small pointer at the current page */
 
 /* Main area, right of the rail. */
 .lcars > main { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: .8rem 0 .8rem var(--inset); min-height: 0; }
@@ -262,12 +274,263 @@ a:hover { color: var(--almond-creme); }
 .cascade span.cool { color: var(--bluey); }
 .cascade span.dim { color: var(--subdued-sienna); }
 
+/* --------------------------------------------------------- double frame */
+/*
+  <div class="lcars double">
+    stack (cap + elbow.up) | header: h1, wide cascade, pill-grid, bar.upper
+    elbow.down             | bar.lower                      (main starts here)
+    rail                   | main
+  </div>
+  Two elbows turn toward each other, so two bars run side by side across the page.
+  Give both bars the same segment shares (--f) so their breaks line up.
+*/
+.lcars.double {
+  --head: 13.8rem;   /* header zone height, the upper bar included */
+  --turn: 4.6rem;    /* lower elbow height */
+  --cap: 4.4rem;     /* the block above the upper elbow */
+  grid-template-rows: var(--head) var(--turn) minmax(0, 1fr);
+}
+.lcars.double > .stack { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
+.stack > .cap {
+  flex: 0 0 var(--cap); background: var(--c, var(--accent)); color: var(--on-fill);
+  display: flex; align-items: flex-end; justify-content: flex-end; gap: .3em; padding: .3rem .6rem; font-size: 1.1rem; text-transform: uppercase;
+}
+.elbow.up { --ec: var(--frame-top); flex: 1 1 auto; border-bottom-left-radius: var(--outer-top); }
+.elbow.up::after {
+  bottom: var(--arm);
+  -webkit-mask: radial-gradient(circle at 100% 0, transparent var(--fillet), #000 calc(var(--fillet) + .01rem));
+          mask: radial-gradient(circle at 100% 0, transparent var(--fillet), #000 calc(var(--fillet) + .01rem));
+}
+.elbow.up .code { bottom: auto; top: .4rem; }
+.elbow.down { --ec: var(--frame-bottom); grid-column: 1; grid-row: 2; border-top-left-radius: var(--outer-bot); }
+.elbow.down::after {
+  top: var(--arm);
+  -webkit-mask: radial-gradient(circle at 100% 100%, transparent var(--fillet), #000 calc(var(--fillet) + .01rem));
+          mask: radial-gradient(circle at 100% 100%, transparent var(--fillet), #000 calc(var(--fillet) + .01rem));
+}
+.elbow.down .code { top: auto; bottom: .4rem; }
+.lcars.double > .bar.upper { grid-column: 2; grid-row: 1; align-self: end; height: var(--arm); }
+.lcars.double > .bar.lower { grid-column: 2; grid-row: 2; align-self: start; height: var(--arm); }
+.bar.upper > span.arm { --c: var(--frame-top); }
+.bar.lower > span.arm { --c: var(--frame-bottom); }
+.bar > span.spacer { flex: 0 0 var(--arm); min-width: 0; }   /* the small square break, at the same x in both bars */
+.lcars.double > .rail { grid-row: 3; }
+.lcars.double > main { grid-row: 2 / 4; padding-top: calc(var(--arm) + .8rem); }
+
+/* The header zone: title top right, then a wide cascade and a pill grid side by side. */
+.lcars.double > header {
+  grid-column: 2; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr);
+  gap: .3rem 1.6rem; padding: 0 .2rem calc(var(--arm) + .6rem) var(--inset); align-items: start; overflow: hidden;
+}
+.lcars.double > header h1 { grid-column: 1 / -1; justify-self: end; font-size: 3.4rem; }
+.lcars.double > header .cascade { min-height: 0; max-height: 100%; }
+.lcars.double > header .cascade:last-child { grid-column: 1 / -1; }
+
+/* A right-aligned title line in the content area: SYSTEM STANDBY 91739. */
+.banner { margin: 0 0 .8rem; text-align: right; color: var(--c, var(--heading)); font-size: 2.4rem; line-height: 1; text-transform: uppercase; font-weight: 400; }
+
+/* A wide cascade spread across a header: data-cols, data-rows and data-row-colors (see lcars.js). */
+.cascade.wide { grid-template-columns: repeat(var(--cols, 12), auto); gap: 0 .8rem; justify-content: start; font-size: 1.05rem; line-height: 1.2; }
+.cascade span { color: var(--rc, inherit); }
+
+/* Pill grid: tall pills with a code in the bottom right corner, as top-right controls. */
+.pill-grid { display: grid; grid-template-columns: repeat(var(--cols, 2), auto); gap: .6rem .8rem; align-content: start; }
+.pill.tall { min-width: 9rem; height: 3.4rem; align-items: flex-end; padding: 0 1.4rem .35rem 1rem; border-radius: 1.7rem; font-size: 1.1rem; font-weight: 400; letter-spacing: .04em; }
+
+/* ------------------------------------------------------------ field rows */
+
+/* Row-labeled table: a block with a code and a label in black, then the value in a strip
+   outlined in the row's color, with two end caps on the right. */
+.fields { display: flex; flex-direction: column; gap: var(--gap); margin: .6rem 0 1rem; }
+.field { --c: var(--bluey); display: grid; grid-template-columns: var(--label-w, 10rem) minmax(0, 1fr); gap: 0 var(--gap); min-height: 3.6rem; }
+.field-label {
+  background: var(--lc, var(--accent)); color: var(--on-fill); padding: .25rem .6rem;
+  display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end;
+  text-align: right; text-transform: uppercase; font-size: 1.1rem; line-height: 1.15;
+}
+.field-label .code { font-size: 1rem; }
+.field-value {
+  position: relative; display: flex; align-items: center; gap: 1rem; padding: .3rem 3.4rem .3rem 1rem; min-width: 0; overflow: hidden;
+  border: .12rem solid var(--c); border-right: 0;
+  background:
+    linear-gradient(var(--c), var(--c)) right 1.6rem top 0 / .55rem 100% no-repeat,
+    linear-gradient(var(--c), var(--c)) right .6rem top 0 / .35rem 100% no-repeat;
+  font-size: 1.45rem; color: var(--text); overflow-wrap: anywhere;
+}
+.field-value > * { position: relative; z-index: 1; }
+.field-value small { color: var(--c); font-size: 1.1rem; text-transform: uppercase; }
+
+/* Traces: the same rows as an instrument. Grid lines in the row's color and a slow light
+   sweep from left to right. Text in a trace sits on a black chip, so it stays readable.
+   The sweep stops for reduced motion and under data-motion="off". */
+.field.trace .field-value::before {
+  content: ""; position: absolute; inset: 0 3.4rem 0 0; pointer-events: none; opacity: .5;
+  background:
+    repeating-linear-gradient(90deg, var(--c) 0 .1rem, transparent .1rem var(--cell, 3.2rem)),
+    repeating-linear-gradient(180deg, transparent 0 calc(33.33% - .06rem), var(--c) calc(33.33% - .06rem) 33.33%);
+}
+.field.trace .field-value::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 3.2rem; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(252, 193, 159, .55) 80%, var(--almond-creme) 94%, transparent 100%);
+  animation: lcars-trace var(--sweep, 9s) linear infinite; animation-delay: var(--sd, 0s);
+}
+.field.trace .field-value > span, .field.trace .field-value > b { background: var(--bg); padding: 0 .35rem; }
+.field.trace .field-value > svg { position: absolute; inset: .3rem 3.4rem .3rem .6rem; width: calc(100% - 4rem); height: calc(100% - .6rem); z-index: 0; overflow: visible; }
+
+/* Waveforms (lcars.js draws them into svg[data-wave]). */
+svg[data-wave] polyline { fill: none; stroke: var(--wc, var(--almond-creme)); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+svg[data-wave] { -webkit-mask: linear-gradient(90deg, transparent, #000 35%); mask: linear-gradient(90deg, transparent, #000 35%); }
+
+/* --------------------------------------------------------------- strips */
+
+/* Indicator strip: notched cells in graded colors, an optional roaming cursor, and a key at
+   the right end. At-a-glance state and decoration, never the only place a value is shown. */
+.indicator { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem .8rem; align-items: center; margin: .6rem 0 1rem; }
+.cells { position: relative; display: flex; gap: var(--gap); height: 1.4rem; }
+.cells > i {
+  flex: var(--f, 1) 1 0; background: var(--c, var(--accent));
+  clip-path: polygon(0 0, calc(100% - .8rem) 0, calc(100% - .8rem) .3rem, 100% .3rem, 100% 100%, 0 100%);
+}
+.cells.fine { height: 1rem; }
+.cells.fine > i { clip-path: polygon(0 0, calc(100% - .35rem) 0, calc(100% - .35rem) .25rem, 100% .25rem, 100% 100%, 0 100%); }
+.cells > .cursor {
+  position: absolute; z-index: 1; left: calc(var(--pos, 0) * (100% - 1.4rem)); width: 0; height: 0;
+  border: .7rem solid transparent; animation: lcars-roam var(--dur, 11s) steps(40) infinite alternate;
+}
+.cells > .cursor.up { bottom: 0; border-bottom: 1rem solid var(--almond-creme); border-top-width: 0; }
+.cells > .cursor.down { top: 0; border-top: 1rem solid var(--almond-creme); border-bottom-width: 0; }
+.cells > .cursor.still { animation: none; }
+.key { display: inline-flex; align-items: center; gap: .4rem; color: var(--c, var(--accent)); text-transform: uppercase; font-size: 1.2rem; line-height: 1; }
+.key::after { content: ""; width: 1.1rem; height: 1.1rem; background: var(--c, var(--accent)); }
+
+/* -------------------------------------------------------------- leaders */
+
+/* Leader: a thin line from a dot on the object, one right-angle turn, to a short readout.
+   Put it in a position: relative box (.leader-host). --x and --y place the object dot,
+   --w and --h size the line. .left mirrors it. */
+.leader-host { position: relative; }
+.leader {
+  --lw: .12rem; position: absolute; left: var(--x, 0); top: calc(var(--y, 0) - var(--h, 5rem));
+  width: var(--w, 4rem); height: var(--h, 5rem);
+  border-top: var(--lw) solid var(--c, var(--accent)); border-left: var(--lw) solid var(--c, var(--accent));
+}
+.leader::before, .leader::after { content: ""; position: absolute; width: .65rem; height: .65rem; border-radius: 50%; background: var(--c, var(--accent)); }
+.leader::before { left: calc(-.325rem - var(--lw) / 2); bottom: -.325rem; }
+.leader::after { right: -.325rem; top: calc(-.325rem - var(--lw) / 2); }
+.leader-text {
+  position: absolute; left: calc(100% + .8rem); top: 0; transform: translateY(-.75em);
+  white-space: nowrap; font-size: 1.05rem; line-height: 1.3; color: var(--link); text-transform: uppercase;
+}
+.leader-text b { color: var(--true-mauve); font-weight: 400; }
+.leader.left { left: auto; right: calc(100% - var(--x, 0)); border-left: 0; border-right: var(--lw) solid var(--c, var(--accent)); }
+.leader.left::before { left: auto; right: calc(-.325rem - var(--lw) / 2); }
+.leader.left::after { right: auto; left: -.325rem; }
+.leader.left .leader-text { left: auto; right: calc(100% + .8rem); text-align: right; }
+
+/* ---------------------------------------------------------- bracket meter */
+
+/* A rounded [ with a vertical scale beside it, a stack of colored segments inside, and a
+   blip at --v (0 at the top, 1 at the bottom). .right mirrors it into a ]. */
+.bracket { --c: var(--red); display: inline-grid; grid-template-columns: auto 4.4rem; gap: .5rem; height: var(--h, 18rem); vertical-align: top; }
+.bracket .scale {
+  list-style: none; margin: 0; padding: 2.2rem 0; display: flex; flex-direction: column; justify-content: space-between;
+  text-align: right; font-size: 1.35rem; line-height: 1;
+}
+.bracket .scale li { color: var(--t, var(--true-mauve)); margin: 0; }
+.bracket .frame { position: relative; border: .9rem solid var(--c); border-right: 0; border-radius: 2.2rem 0 0 2.2rem; }
+.bracket .column { position: absolute; left: .35rem; top: 1.3rem; bottom: 1.3rem; width: 1rem; display: flex; flex-direction: column; gap: .2rem; }
+.bracket .column > span { flex: var(--f, 1) 1 0; background: var(--t, var(--true-mauve)); }
+.bracket .blip {
+  position: absolute; left: 1.9rem; top: calc(1.3rem + var(--v, .5) * (100% - 2.6rem)); transform: translateY(-50%);
+  width: 2.1rem; height: 1.15rem; border-radius: 50%; background: var(--almond-creme); transition: top .4s steps(5);
+}
+.bracket.right { grid-template-columns: 4.4rem auto; }
+.bracket.right .frame { order: -1; border-left: 0; border-right: .9rem solid var(--c); border-radius: 0 2.2rem 2.2rem 0; }
+.bracket.right .scale { text-align: left; }
+.bracket.right .column { left: auto; right: .35rem; }
+.bracket.right .blip { left: auto; right: 1.9rem; }
+
+/* ---------------------------------------------------------- graph panel */
+
+/* A title in capitals, a rounded outline with heavy corner tabs, a scale of ticks under it.
+   Holds a waveform, a chart, a meter or a short readout. */
+.graph { margin: .6rem 0 1.2rem; }
+.graph-title { margin: 0 0 .3rem; color: var(--c, var(--accent)); font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.graph-body {
+  position: relative; height: var(--h, 9rem); padding: .6rem 1rem; overflow: hidden;
+  border: .22rem solid var(--c, var(--accent)); border-radius: .7rem;
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(25% - .06rem), color-mix(in srgb, var(--c, var(--accent)) 35%, transparent) calc(25% - .06rem) 25%);
+}
+.graph-body::before {
+  content: ""; position: absolute; inset: -.22rem; pointer-events: none; z-index: 1;
+  border: .6rem solid var(--c, var(--accent)); border-radius: .7rem;
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 2.2rem 1.6rem no-repeat, linear-gradient(#000 0 0) 100% 0 / 2.2rem 1.6rem no-repeat,
+                linear-gradient(#000 0 0) 0 100% / 2.2rem 1.6rem no-repeat, linear-gradient(#000 0 0) 100% 100% / 2.2rem 1.6rem no-repeat;
+          mask: linear-gradient(#000 0 0) 0 0 / 2.2rem 1.6rem no-repeat, linear-gradient(#000 0 0) 100% 0 / 2.2rem 1.6rem no-repeat,
+                linear-gradient(#000 0 0) 0 100% / 2.2rem 1.6rem no-repeat, linear-gradient(#000 0 0) 100% 100% / 2.2rem 1.6rem no-repeat;
+}
+.graph-body > svg { position: absolute; inset: .6rem 1rem; width: calc(100% - 2rem); height: calc(100% - 1.2rem); overflow: visible; }
+.graph-scale { position: absolute; right: 1.2rem; top: .6rem; bottom: .6rem; display: flex; flex-direction: column; justify-content: space-between; color: var(--c, var(--accent)); font-size: .95rem; line-height: 1; text-align: right; z-index: 1; }
+.ticks { display: flex; justify-content: space-between; padding: 0 1.4rem; color: var(--c, var(--accent)); font-size: 1rem; line-height: 1; }
+.ticks > span { border-left: .14rem solid currentColor; padding: .45rem 0 0 .3rem; }
+
+/* ------------------------------------------------------------ sub-frame */
+
+/* A small frame inside the content, its column on the right, with an elbow at the top and
+   the bottom turning left into bars. Content goes in .sub-body. */
+.subframe {
+  --sc: var(--bluey); --sr: 6rem; --sa: 1rem; --sf: 1.6rem; --so: 2.4rem;
+  display: grid; grid-template-columns: minmax(0, 1fr) var(--sr); grid-template-rows: 3rem minmax(0, 1fr) 3rem;
+  gap: var(--gap) 0; min-height: var(--h, 20rem); margin: .6rem 0 1rem;
+}
+.subframe > .bar { height: var(--sa); }
+.subframe > .bar.top { grid-column: 1; grid-row: 1; align-self: start; }
+.subframe > .bar.bot { grid-column: 1; grid-row: 3; align-self: end; }
+.subframe > .bar > span:last-child { border-radius: 0; }
+.subframe > .bar > span.arm { --c: var(--sc); flex: var(--af, 0) 1 var(--sf); min-width: var(--sf); }
+.subframe > .corner { position: relative; grid-column: 2; background: var(--sc); }
+.subframe > .corner.top { grid-row: 1; border-top-right-radius: var(--so); }
+.subframe > .corner.bot { grid-row: 3; border-bottom-right-radius: var(--so); }
+.subframe > .corner::after { content: ""; position: absolute; right: 100%; width: var(--sf); height: var(--sf); background: var(--sc); }
+.subframe > .corner.top::after {
+  top: var(--sa);
+  -webkit-mask: radial-gradient(circle at 0 100%, transparent var(--sf), #000 calc(var(--sf) + .01rem));
+          mask: radial-gradient(circle at 0 100%, transparent var(--sf), #000 calc(var(--sf) + .01rem));
+}
+.subframe > .corner.bot::after {
+  bottom: var(--sa);
+  -webkit-mask: radial-gradient(circle at 0 0, transparent var(--sf), #000 calc(var(--sf) + .01rem));
+          mask: radial-gradient(circle at 0 0, transparent var(--sf), #000 calc(var(--sf) + .01rem));
+}
+.subframe > .column { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: var(--gap); }
+.subframe > .column > * {
+  flex: var(--f, 1) 1 0; background: var(--c, var(--true-mauve)); color: var(--on-fill);
+  display: flex; align-items: flex-end; justify-content: flex-end; padding: .25rem .5rem; font-size: 1.05rem; text-transform: uppercase;
+}
+.subframe > .sub-body { grid-column: 1; grid-row: 1 / 4; padding: calc(var(--sa) + .6rem) calc(var(--sf) + .8rem) calc(var(--sa) + .6rem) 0; min-width: 0; }
+.subframe > .sub-body > :first-child { margin-top: 0; }
+
+/* --------------------------------------------------------------- records */
+
+/* A bold title, a smaller subtitle under it, then KEY: VALUE lines and body copy in colored
+   capitals. For short entries: a release, a device, a node. */
+.record { color: var(--c, var(--african-violet)); text-transform: uppercase; margin: .6rem 0 1rem; }
+.record > .record-title { margin: 0; color: var(--accent); font-size: 2.6rem; font-weight: 700; line-height: 1; letter-spacing: .02em; }
+.record > .record-sub { margin: .1rem 0 .5rem; color: var(--accent); font-size: 1.8rem; font-weight: 400; line-height: 1.1; }
+.record dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .1rem .6rem; margin: 0 0 .6rem; font-size: 1.35rem; line-height: 1.3; }
+.record dt { color: var(--c, var(--african-violet)); }
+.record dt::after { content: ":"; }
+.record dd { margin: 0; color: var(--almond-creme); }
+.record p { font-size: 1.35rem; line-height: 1.35; margin: .3rem 0; max-width: 40em; color: var(--c, var(--african-violet)); }
+
 /* ---------------------------------------------------------------- motion */
 
 @keyframes lcars-powerup { 0% { opacity: 0; } 30% { opacity: .9; } 40% { opacity: .1; } 55% { opacity: 1; } 65% { opacity: .4; } 100% { opacity: 1; } }
 @keyframes lcars-flick { 0%, 45%, 55%, 75%, 100% { opacity: 1; } 50% { opacity: .25; } 70% { opacity: .55; } }
 @keyframes lcars-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .15; } }
 @keyframes lcars-sweep { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
+@keyframes lcars-roam { from { left: 0; } to { left: calc(100% - 1.4rem); } }
+@keyframes lcars-trace { from { left: -3.2rem; } to { left: 100%; } }
 @keyframes lcars-alert { 0%, 100% { background: var(--red); } 50% { background: var(--mars); } }
 
 /* Power-up: children of .boot flicker on in order of --d (0, 1, 2 ...). */
@@ -280,10 +543,17 @@ a:hover { color: var(--almond-creme); }
 .lcars[data-alert="red"] .bar > span:not(.label):not(.arm),
 .lcars[data-alert="red"] .rail > * { animation: lcars-alert 1.2s steps(2) infinite; }
 
+/* A page or a toggle can stop motion too: data-motion="off" on .lcars (see lcars.js). */
+.lcars[data-motion="off"] *, .lcars[data-motion="off"] *::before, .lcars[data-motion="off"] *::after { animation: none !important; transition: none !important; }
+.lcars[data-motion="off"] .boot > *, .lcars[data-motion="off"].boot > * { opacity: 1 !important; }
+.lcars[data-motion="off"] .field.trace .field-value::after { display: none; }
+
 /* The off-switch: no flicker, sweep, pulse or power-up for people who ask for less motion. */
 @media (prefers-reduced-motion: reduce) {
-  .boot > *, .blink, .flick, .scan::after,
+  .boot > *, .blink, .flick, .scan::after, .cells > .cursor, .field.trace .field-value::after,
   .lcars[data-alert="red"] .bar > span, .lcars[data-alert="red"] .rail > * { animation: none !important; opacity: 1 !important; }
+  .field.trace .field-value::after { display: none; }
+  .bracket .blip, .meter::before { transition: none; }
   .panel { scroll-behavior: auto; }
 }
 
@@ -302,4 +572,10 @@ a:hover { color: var(--almond-creme); }
   .cascade { display: none; }
   .readout { display: none; }
   .tag { white-space: normal; }
+  .rail.menu .item { font-size: 1.15rem; }
+  body > .lcars.double { grid-template-rows: auto var(--turn) auto; }
+  body > .lcars.double > header { grid-template-columns: minmax(0, 1fr); min-height: 9rem; }
+  body > .lcars.double > header h1 { font-size: 2.4rem; }
+  .field { grid-template-columns: var(--label-w, 7.5rem) minmax(0, 1fr); }
+  .leader-text { white-space: normal; }
 }

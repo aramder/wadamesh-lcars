@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<!--
+  wadamesh-lcars LCARS-style system: specimen page. Every component in lcars.css, live.
+  Guide: design/lcars/README.md.
+
+  wadamesh-lcars is an unofficial LCARS-style fan skin for wadamesh (GPL-3.0).
+  LCARS and STAR TREK are trademarks of CBS Studios Inc.; this project is not
+  affiliated with or endorsed by them. Colors: the LCARS Classic palette from
+  TheLCARS.com, used with permission. Antonio font: SIL Open Font License 1.1.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wadamesh-lcars style specimens</title>
+<meta name="description" content="Live specimens of the wadamesh-lcars LCARS-style web system: palette, type, frame, bars, pills, readouts and motion.">
+<meta name="copyright" content="wadamesh-lcars: unofficial LCARS-style fan skin for wadamesh (GPL-3.0). LCARS and STAR TREK are trademarks of CBS Studios Inc.; not affiliated with or endorsed by them. Palette by TheLCARS.com, used with permission. Antonio font: SIL OFL 1.1.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lcars.css">
+<script src="lcars.js" defer></script>
+<style>
+  /* Specimen-only helpers. Nothing here belongs in a real page. */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--gap); margin: .6rem 0 1rem; }
+  .swatch { background: var(--c); color: var(--on-fill); min-height: 6.5rem; padding: .4rem .6rem; display: flex; flex-direction: column; justify-content: flex-end; text-align: right; text-transform: uppercase; }
+  .swatch:first-child { border-top-left-radius: 1.6rem; }
+  .swatch b { color: inherit; font-size: 1.2rem; font-weight: 700; }
+  .swatch small { font-size: 1rem; }
+  .swatch.dark { color: var(--almond-creme); }
+  .swatch.dark small::after { content: " · no labels"; }
+  .specimen { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; margin: .6rem 0 1rem; }
+  .demo-bar { height: var(--arm); margin: .6rem 0; }
+  .mini { height: 20rem; padding: 0; margin: .8rem 0 1.2rem; --rail: 6rem; --top: 4.4rem; --bot: 2.6rem; --outer-top: 2.8rem; --outer-bot: 2.2rem; --inset: 1.6rem; font-size: .9em; }
+  .mini > header h1 { font-size: 2rem; }
+  .mini > main { padding-top: .5rem; }
+  .type-row { display: flex; align-items: baseline; gap: 1.4rem; margin: .2rem 0; }
+  .type-row .tag { flex: 0 0 auto; }
+</style>
+</head>
+<body>
+<div class="lcars boot">
+  <div class="elbow top" style="--d:0"><span class="code">LCARS <span class="rnd">2701</span></span></div>
+  <header style="--d:1">
+    <h1>Style specimens</h1>
+    <div class="readout">wadamesh-lcars design system<br><span data-stardate>--</span></div>
+  </header>
+  <div class="bar top" style="--d:2">
+    <span class="arm"></span><span style="--f:5"></span><span style="--c:var(--almond);--f:1"></span><span style="--c:var(--african-violet);--f:3"></span><span class="label">Reference</span><span style="--c:var(--butterscotch);--f:1"></span><span style="--c:var(--orange);--f:.6"></span>
+  </div>
+
+  <nav class="rail" style="--d:3" aria-label="Sections">
+    <a href="#palette" style="--c:var(--african-violet);--f:1">01 Palette</a>
+    <a href="#type" style="--c:var(--almond);--f:.8">02 Type</a>
+    <a href="#frame" style="--c:var(--bluey);--f:1.4">03 Frame</a>
+    <a href="#controls" style="--c:var(--butterscotch);--f:1">04 Controls</a>
+    <a href="#readouts" style="--c:var(--true-mauve);--f:1">05 Readouts</a>
+    <a href="#motion" style="--c:var(--barley);--f:.8">06 Motion</a>
+    <a href="examples/terminal.html" style="--c:var(--orange);--f:1.2">Terminal</a>
+    <a href="examples/document.html" style="--c:var(--lilac);--f:1.2">Document</a>
+  </nav>
+
+  <main class="with-cascade" style="--d:4">
+    <section class="panel">
+      <div class="status"><span class="light blink" aria-hidden="true"></span><span>Library online</span><span class="value">15 colors · 1 face</span></div>
+
+      <div class="section-bar" id="palette"><h2>Palette</h2></div>
+      <p>The 15 LCARS Classic colors from TheLCARS.com. Each fill shows the contrast of black text on it. The two dark fills carry no labels.</p>
+      <div class="swatches">
+        <div class="swatch" style="--c:var(--orange)"><b>Orange</b><small>#EB943A · 8.8:1</small></div>
+        <div class="swatch" style="--c:var(--butterscotch)"><b>Butterscotch</b><small>#EA9C72 · 9.5:1</small></div>
+        <div class="swatch" style="--c:var(--almond)"><b>Almond</b><small>#D29B7F · 8.7:1</small></div>
+        <div class="swatch" style="--c:var(--almond-creme)"><b>Almond creme</b><small>#FCC19F · 13.3:1</small></div>
+        <div class="swatch" style="--c:var(--barley)"><b>Barley</b><small>#EDB378 · 11.3:1</small></div>
+        <div class="swatch" style="--c:var(--bluey)"><b>Bluey</b><small>#8899FF · 8.1:1</small></div>
+        <div class="swatch" style="--c:var(--african-violet)"><b>African violet</b><small>#BAA4E5 · 9.5:1</small></div>
+        <div class="swatch" style="--c:var(--lilac)"><b>Lilac</b><small>#8A72A7 · 5.1:1</small></div>
+        <div class="swatch" style="--c:var(--true-mauve)"><b>True mauve</b><small>#C082A9 · 7.0:1</small></div>
+        <div class="swatch" style="--c:var(--dusty-mauve)"><b>Dusty mauve</b><small>#9D698A · 4.8:1</small></div>
+        <div class="swatch" style="--c:var(--subdued-sienna)"><b>Subdued sienna</b><small>#C47D69 · 6.5:1</small></div>
+        <div class="swatch" style="--c:var(--red)"><b>Red</b><small>#CF4F4F · 4.9:1</small></div>
+        <div class="swatch" style="--c:var(--mars)"><b>Mars</b><small>#FF2200 · 5.5:1</small></div>
+        <div class="swatch dark" style="--c:var(--dirty-mauve)"><b>Dirty mauve</b><small>#7A506D</small></div>
+        <div class="swatch dark" style="--c:var(--brown)"><b>Brown</b><small>#895129</small></div>
+      </div>
+
+      <div class="section-bar" id="type" style="--c:var(--almond)"><h2>Type</h2></div>
+      <p>Antonio, condensed, at two weights. Labels, titles and readouts are in capitals. Body copy is in sentence case. There is no monospace anywhere.</p>
+      <div class="type-row"><span class="tag">Title 3rem 700</span><span style="font-size:3rem;font-weight:700;color:var(--accent);text-transform:uppercase;line-height:1">Main bridge</span></div>
+      <div class="type-row"><span class="tag">Section 1.6rem 700</span><span style="font-size:1.6rem;font-weight:700;color:var(--heading);text-transform:uppercase;letter-spacing:.08em">Sensor array</span></div>
+      <div class="type-row"><span class="tag">Sub 1.3rem 400</span><span style="font-size:1.3rem;color:var(--butterscotch);text-transform:uppercase;letter-spacing:.06em">Long range scan</span></div>
+      <div class="type-row"><span class="tag">Body 1.35rem 400</span><span style="font-size:1.35rem">Hold the trackball down while you switch the device on.</span></div>
+      <div class="type-row"><span class="tag">Code 1.15rem 400</span><span style="font-size:1.15rem;text-transform:uppercase">47-1138 · 02-9917</span></div>
+
+      <div class="section-bar" id="frame" style="--c:var(--bluey)"><h2>Frame</h2></div>
+      <p>The frame is a grid: elbows in the corners, a segmented bar along the top and bottom, a sidebar of blocks on the left and content on the right. Each elbow turns into its bar with a concave fillet. Below is the same frame at a smaller size.</p>
+      <div class="lcars mini">
+        <div class="elbow top"><span class="code">01-4471</span></div>
+        <header><h1>Engineering</h1><div class="readout">Deck 36</div></header>
+        <div class="bar top"><span class="arm"></span><span style="--f:4"></span><span style="--c:var(--african-violet);--f:2"></span><span style="--c:var(--butterscotch);--f:1"></span></div>
+        <div class="rail"><div style="--c:var(--african-violet)">02-<span class="rnd">5512</span></div><div style="--c:var(--almond);--f:.6">03-<span class="rnd">907</span></div><div style="--c:var(--orange);--f:1.6">04-<span class="rnd">31</span></div></div>
+        <main><section class="panel"><p>Content sits a little in from the rail. The panel scrolls inside the frame and fades out at its edges.</p></section></main>
+        <div class="elbow bot"><span class="code">ME 01</span></div>
+        <div class="bar bot"><span class="arm"></span><span style="--c:var(--red);--f:1"></span><span style="--c:var(--lilac);--f:3"></span><span style="--c:var(--bluey);--f:1"></span></div>
+      </div>
+
+      <h3>Bars</h3>
+      <p>Segments are separated by a black gap. Widths vary and only the last segment rounds off. A label can sit in a bar as colored text on black.</p>
+      <div class="bar demo-bar"><span style="--c:var(--orange);--f:3"></span><span style="--c:var(--almond);--f:1"></span><span class="label" style="--c:var(--african-violet)">Subspace</span><span style="--c:var(--african-violet);--f:4"></span><span style="--c:var(--butterscotch);--f:.6"></span></div>
+      <div class="bar demo-bar"><span style="--c:var(--bluey);--f:1"></span><span style="--c:var(--bluey);--f:1"></span><span style="--c:var(--bluey);--f:1"></span><span style="--c:var(--lilac);--f:6"></span><span style="--c:var(--red);--f:.5"></span></div>
+
+      <h3>Section bars</h3>
+      <div class="section-bar" style="--c:var(--butterscotch)"><h2>Navigation</h2></div>
+      <div class="section-bar" style="--c:var(--true-mauve)"><h2>Communications</h2></div>
+
+      <div class="section-bar" id="controls" style="--c:var(--butterscotch)"><h2>Controls</h2></div>
+      <p>Pills carry black text on a light fill, aligned to the right. Hover lightens to almond creme, a press flashes mars.</p>
+      <div class="specimen">
+        <button class="pill big">Engage</button>
+        <button class="pill" style="--c:var(--african-violet)">Scan</button>
+        <button class="pill" style="--c:var(--bluey)">Hail</button>
+        <button class="pill" style="--c:var(--butterscotch)" aria-pressed="true">Locked</button>
+        <button class="pill" disabled>Offline</button>
+      </div>
+      <div class="specimen">
+        <div class="pill-row">
+          <button class="pill left" style="--c:var(--almond)"><span class="num">01</span>Port</button>
+          <button class="pill square" style="--c:var(--almond)"><span class="num">02</span>Fore</button>
+          <button class="pill right" style="--c:var(--almond)"><span class="num">03</span>Stbd</button>
+        </div>
+        <div class="pill-stack">
+          <button class="pill small" style="--c:var(--lilac)">Channel 1</button>
+          <button class="pill small" style="--c:var(--lilac)">Channel 2</button>
+          <button class="pill small" style="--c:var(--lilac)">Channel 3</button>
+        </div>
+      </div>
+
+      <div class="section-bar" id="readouts" style="--c:var(--true-mauve)"><h2>Readouts</h2></div>
+      <p>Identifiers sit in tags: <span class="tag">USB JTAG/serial debug unit</span>, <span class="tag">Settings › Backups › Export</span>, <span class="tag" style="--c:var(--orange)">NCC-1701-D</span>. Each tag's left bar color is set by <span class="tag">--c</span>.</p>
+      <div class="status"><span class="light" aria-hidden="true"></span><span>Warp core</span><span class="value">Nominal</span></div>
+      <div class="status"><span class="light blink" style="--c:var(--bluey)" aria-hidden="true"></span><span>Uplink</span><span class="value">Acquiring</span></div>
+      <div class="status"><span class="light" style="--c:var(--red)" aria-hidden="true"></span><span>Shields</span><span class="value" style="color:var(--red)">Down</span></div>
+
+      <h3>Meters</h3>
+      <div class="meter" style="--v:.8"></div>
+      <div class="meter" style="--v:.35;--c:var(--bluey)"></div>
+      <div class="meter" style="--v:.12;--c:var(--red)"></div>
+      <div class="scan" aria-hidden="true"></div>
+
+      <h3>Tables</h3>
+      <table class="data">
+        <tr><th>System</th><th>Output</th><th>Load</th></tr>
+        <tr><td>Impulse</td><td>78.2</td><td>41</td></tr>
+        <tr><td>Warp</td><td>96.0</td><td>88</td></tr>
+        <tr><td>Phasers</td><td>12.4</td><td>3</td></tr>
+      </table>
+
+      <h3>Callouts</h3>
+      <div class="callout"><p>Back up first. The backup file holds your node's private key.</p></div>
+      <div class="callout" style="--c:var(--bluey)"><p>Nothing is uploaded. This page only talks to your device over USB.</p></div>
+      <div class="callout alert"><p>This browser can't reach USB devices.</p></div>
+
+      <div class="section-bar" id="motion" style="--c:var(--barley)"><h2>Motion</h2></div>
+      <p>The frame powers up piece by piece, lights blink, a few blocks flicker, codes change and the cascade rewrites itself. With reduced motion set in the system, all of it stands still.</p>
+      <div class="specimen">
+        <button class="pill" style="--c:var(--barley)" onclick="const f=document.querySelector('.lcars.boot');f.classList.remove('boot');void f.offsetWidth;f.classList.add('boot')">Power up</button>
+        <button class="pill" style="--c:var(--red)" data-alert-toggle aria-pressed="false">Red alert</button>
+        <span class="flick" style="color:var(--accent);font-size:1.4rem;text-transform:uppercase">Flicker</span>
+        <span class="blink" style="color:var(--link);font-size:1.4rem;text-transform:uppercase">Blink</span>
+      </div>
+    </section>
+    <section class="cascade" aria-hidden="true"></section>
+  </main>
+
+  <div class="elbow bot" style="--d:5"><span class="code">SECTOR 001</span></div>
+  <div class="bar bot" style="--d:6">
+    <span class="arm"></span><span style="--c:var(--red);--f:1"></span><span style="--c:var(--lilac);--f:4"></span><span style="--c:var(--almond);--f:.8"></span><span style="--c:var(--bluey);--f:2"></span><span style="--c:var(--orange);--f:.5"></span>
+  </div>
+</div>
+</body>
+</html>

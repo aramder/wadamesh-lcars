@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!--
+  wadamesh-lcars LCARS-style system: example document page. Long-form text (a guide,
+  a rendered README) in the frame, with the rail as its table of contents. The settings values are placeholders.
+
+  wadamesh-lcars is an unofficial LCARS-style fan skin for wadamesh (GPL-3.0).
+  LCARS and STAR TREK are trademarks of CBS Studios Inc.; this project is not
+  affiliated with or endorsed by them. Colors: the LCARS Classic palette from
+  TheLCARS.com, used with permission. Antonio font: SIL Open Font License 1.1.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · wadamesh-lcars</title>
+<meta name="description" content="Example LCARS-style document page for wadamesh-lcars.">
+<meta name="copyright" content="wadamesh-lcars: unofficial LCARS-style fan skin for wadamesh (GPL-3.0). LCARS and STAR TREK are trademarks of CBS Studios Inc.; not affiliated with or endorsed by them. Palette by TheLCARS.com, used with permission. Antonio font: SIL OFL 1.1.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lcars.css">
+<script src="../lcars.js" defer></script>
+</head>
+<body>
+<div class="lcars boot">
+  <div class="elbow top" style="--d:0"><span class="code">DOC <span class="rnd">0113</span></span></div>
+  <header style="--d:1">
+    <h1>Getting started</h1>
+    <div class="readout">Library computer<br><span data-stardate>--</span></div>
+  </header>
+  <div class="bar top" style="--d:2">
+    <span class="arm"></span><span style="--f:4"></span><span style="--c:var(--african-violet);--f:2"></span><span class="label" style="--c:var(--african-violet)">Docs</span><span style="--c:var(--almond);--f:1"></span><span style="--c:var(--orange);--f:.6"></span>
+  </div>
+
+  <nav class="rail" style="--d:3" aria-label="Contents">
+    <a href="#overview" style="--c:var(--african-violet)">01 Overview</a>
+    <a href="#install" style="--c:var(--almond)">02 Install</a>
+    <a href="#first-run" style="--c:var(--bluey)">03 First run</a>
+    <a href="#settings" style="--c:var(--butterscotch)">04 Settings</a>
+    <a href="#trouble" style="--c:var(--true-mauve)">05 Trouble</a>
+    <a href="terminal.html" style="--c:var(--orange);--f:2">Status</a>
+  </nav>
+
+  <main style="--d:4">
+    <article class="panel">
+      <div class="section-bar" id="overview"><h2>Overview</h2></div>
+      <p>wadamesh-lcars is an LCARS-style skin for the wadamesh touch firmware on the LilyGo T-Deck. The firmware underneath is unchanged: your node, contacts and channels work as before.</p>
+      <p>This page is an example of long-form text in the frame. The rail on the left is its table of contents. Headings sit in section bars, identifiers in tags, and warnings in callouts.</p>
+
+      <div class="section-bar" id="install" style="--c:var(--almond)"><h2>Install</h2></div>
+      <ol>
+        <li>Connect the T-Deck with a USB-C data cable and switch it on.</li>
+        <li>Open the installer in Chrome or Edge and press <b>Install</b>.</li>
+        <li>Pick the port named <span class="tag">USB JTAG/serial debug unit</span>.</li>
+        <li>Wait about a minute. The T-Deck restarts into the boot sequence.</li>
+      </ol>
+      <div class="callout"><p>Back up first: <span class="tag">Settings › Backups › Export</span>. The file holds your node's private key, so keep it private.</p></div>
+
+      <div class="section-bar" id="first-run" style="--c:var(--bluey)"><h2>First run</h2></div>
+      <p>The frame builds in from black, the seal draws in, then the bars wipe away and the interface fades up. Tap the screen to skip it.</p>
+      <h3>Choosing a look</h3>
+      <p>The LCARS look is the default on this build. Change it under <span class="tag">Settings › Theme</span>, and pair it with the night mode.</p>
+
+      <div class="section-bar" id="settings" style="--c:var(--butterscotch)"><h2>Settings</h2></div>
+      <table class="data" style="--c:var(--butterscotch)">
+        <tr><th>Setting</th><th>Default</th><th>Range</th></tr>
+        <tr><td>Brightness</td><td>70 %</td><td>10-100</td></tr>
+        <tr><td>Advert</td><td>12 h</td><td>1-48</td></tr>
+        <tr><td>Screen off</td><td>60 s</td><td>15-600</td></tr>
+      </table>
+
+      <div class="section-bar" id="trouble" style="--c:var(--true-mauve)"><h2>Trouble</h2></div>
+      <h3>No port shows up</h3>
+      <p>Switch the T-Deck off, hold the trackball down, switch it on, then let go. A dark screen is download mode. Press <b>Install</b> again.</p>
+      <div class="callout alert"><p>Ticking <b>Erase device</b> wipes your node, contacts, channels and chats.</p></div>
+      <p>More help: <a href="https://github.com/aramder/wadamesh-lcars/releases">releases</a>.</p>
+    </article>
+  </main>
+
+  <div class="elbow bot" style="--d:5"><span class="code">SECTOR 001</span></div>
+  <div class="bar bot" style="--d:6">
+    <span class="arm"></span><span style="--c:var(--red);--f:1"></span><span style="--c:var(--lilac);--f:4"></span><span style="--c:var(--almond);--f:.8"></span><span style="--c:var(--bluey);--f:2"></span><span style="--c:var(--orange);--f:.5"></span>
+  </div>
+</div>
+</body>
+</html>

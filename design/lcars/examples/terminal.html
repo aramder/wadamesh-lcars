@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<!--
+  wadamesh-lcars LCARS-style system: example terminal page. A full-screen console
+  built only from lcars.css and lcars.js. Node names and readings are made up.
+
+  wadamesh-lcars is an unofficial LCARS-style fan skin for wadamesh (GPL-3.0).
+  LCARS and STAR TREK are trademarks of CBS Studios Inc.; this project is not
+  affiliated with or endorsed by them. Colors: the LCARS Classic palette from
+  TheLCARS.com, used with permission. Antonio font: SIL Open Font License 1.1.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesh status · wadamesh-lcars</title>
+<meta name="description" content="Example LCARS-style terminal page for wadamesh-lcars.">
+<meta name="copyright" content="wadamesh-lcars: unofficial LCARS-style fan skin for wadamesh (GPL-3.0). LCARS and STAR TREK are trademarks of CBS Studios Inc.; not affiliated with or endorsed by them. Palette by TheLCARS.com, used with permission. Antonio font: SIL OFL 1.1.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lcars.css">
+<script src="../lcars.js" defer></script>
+<style>
+  /* Page layout only: two columns of readouts inside the panel. */
+  .console { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .6rem 2.4rem; }
+</style>
+</head>
+<body>
+<div class="lcars boot">
+  <div class="elbow top" style="--d:0"><span class="code">LCARS <span class="rnd">4471</span></span></div>
+  <header style="--d:1">
+    <h1>Mesh status</h1>
+    <div class="readout">Node operations<br><span data-stardate>--</span></div>
+  </header>
+  <div class="bar top" style="--d:2">
+    <span class="arm"></span><span style="--f:6"></span><span style="--c:var(--almond);--f:1"></span><span style="--c:var(--african-violet);--f:3"></span><span class="label">Ops</span><span style="--c:var(--butterscotch);--f:1"></span><span style="--c:var(--orange);--f:.6"></span>
+  </div>
+
+  <nav class="rail" style="--d:3" aria-label="Pages">
+    <a href="../index.html" style="--c:var(--african-violet);--f:1.2">01-<span class="rnd">0482</span></a>
+    <div style="--c:var(--almond);--f:.7;--fd:.4s" class="flick" aria-hidden="true">02-<span class="rnd">9917</span></div>
+    <a href="#" aria-current="page" style="--f:2">Status</a>
+    <a href="document.html" style="--c:var(--butterscotch);--f:.9">Docs</a>
+    <div style="--c:var(--true-mauve);--f:1" aria-hidden="true">05-<span class="rnd">1170</span></div>
+    <div style="--c:var(--bluey);--f:2.4;--fd:1.3s" class="flick" aria-hidden="true">LORA</div>
+  </nav>
+
+  <main class="with-cascade" style="--d:4">
+    <section class="panel">
+      <div class="status"><span class="light blink" aria-hidden="true"></span><span>Receiving</span><span class="value">910.525 MHz · SF7</span></div>
+      <div class="pill-row">
+        <button class="pill big">Advert</button>
+        <button class="pill" style="--c:var(--bluey)">Sync</button>
+        <button class="pill" style="--c:var(--red)" data-alert-toggle aria-pressed="false">Red alert</button>
+      </div>
+      <div class="scan" aria-hidden="true"></div>
+
+      <div class="console">
+        <div>
+          <div class="section-bar" style="--c:var(--african-violet)"><h2>Radio</h2></div>
+          <table class="data">
+            <tr><th>Link</th><th>RSSI</th><th>SNR</th></tr>
+            <tr><td>Relay Bravo</td><td>-71</td><td>9.5</td></tr>
+            <tr><td>Hilltop</td><td>-98</td><td>4.25</td></tr>
+            <tr><td>Harbor</td><td>-112</td><td>-3.0</td></tr>
+          </table>
+          <div class="status"><span class="light" aria-hidden="true"></span><span>Airtime</span><span class="value">4.1 %</span></div>
+          <div class="meter" style="--v:.18"></div>
+        </div>
+        <div>
+          <div class="section-bar" style="--c:var(--butterscotch)"><h2>Power</h2></div>
+          <div class="status"><span class="light" style="--c:var(--barley)" aria-hidden="true"></span><span>Battery</span><span class="value">3.94 V · 81 %</span></div>
+          <div class="meter" style="--v:.81;--c:var(--barley)"></div>
+          <div class="status"><span class="light" style="--c:var(--bluey)" aria-hidden="true"></span><span>Uptime</span><span class="value">14 d 06 h</span></div>
+          <div class="callout" style="--c:var(--bluey)"><p>Node <span class="tag">7F3A·C219</span> is advertising every 12 hours.</p></div>
+        </div>
+      </div>
+
+      <div class="section-bar" style="--c:var(--true-mauve)"><h2>Channels</h2></div>
+      <div class="pill-row">
+        <button class="pill left" style="--c:var(--true-mauve)"><span class="num">00</span>Public</button>
+        <button class="pill square" style="--c:var(--true-mauve)" aria-pressed="true"><span class="num">01</span>Hikers</button>
+        <button class="pill right" style="--c:var(--true-mauve)"><span class="num">02</span>Net</button>
+      </div>
+      <div class="callout alert"><p>Harbor has not been heard for 3 hours.</p></div>
+    </section>
+    <section class="cascade" aria-hidden="true"></section>
+  </main>
+
+  <div class="elbow bot" style="--d:5"><span class="code">SECTOR 001</span></div>
+  <div class="bar bot" style="--d:6">
+    <span class="arm"></span><span style="--c:var(--red);--f:1"></span><span style="--c:var(--lilac);--f:4"></span><span style="--c:var(--almond);--f:.8"></span><span style="--c:var(--bluey);--f:2"></span><span style="--c:var(--orange);--f:.5"></span>
+  </div>
+</div>
+</body>
+</html>

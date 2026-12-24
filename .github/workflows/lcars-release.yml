@@ -104,7 +104,10 @@ jobs:
           A=~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin
           # Site layout: /install/ is the flasher; the root only redirects there for
           # now (a rendered README is meant for /docs later).
-          mkdir -p dist site/install/firmware
+          # The images sit in a folder named for the tag, so a browser that cached an older
+          # release's files (Pages sends max-age=600) can't mix them with a new manifest;
+          # the page fetches manifest.json and version.json fresh.
+          mkdir -p dist "site/install/firmware/$TAG"
           cp "$B/bootloader.bin"        dist/bootloader.bin
           cp "$B/partitions.bin"        dist/partitions.bin
           cp "$A"                       dist/boot_app0.bin
@@ -117,8 +120,8 @@ jobs:
           # The shared LCARS system (design/lcars/) that the pages link as ../lcars/.
           mkdir -p site/lcars
           cp design/lcars/lcars.css design/lcars/lcars.js site/lcars/
-          cp dist/bootloader.bin dist/partitions.bin dist/boot_app0.bin site/install/firmware/
-          cp "$B/firmware.bin" site/install/firmware/firmware.bin
+          cp dist/bootloader.bin dist/partitions.bin dist/boot_app0.bin "site/install/firmware/$TAG/"
+          cp "$B/firmware.bin" "site/install/firmware/$TAG/firmware.bin"
           python3 - "$TAG" <<'EOF'
           import json, sys
           tag = sys.argv[1]
@@ -129,16 +132,16 @@ jobs:
               "builds": [{
                   "chipFamily": "ESP32-S3",
                   "parts": [
-                      {"path": "bootloader.bin", "offset": 0x0},
-                      {"path": "partitions.bin", "offset": 0x8000},
-                      {"path": "boot_app0.bin", "offset": 0xE000},
-                      {"path": "firmware.bin", "offset": 0x10000},
+                      {"path": f"{tag}/bootloader.bin", "offset": 0x0},
+                      {"path": f"{tag}/partitions.bin", "offset": 0x8000},
+                      {"path": f"{tag}/boot_app0.bin", "offset": 0xE000},
+                      {"path": f"{tag}/firmware.bin", "offset": 0x10000},
                   ],
               }],
           }
           json.dump(manifest, open("site/install/firmware/manifest.json", "w"), indent=2)
           import hashlib, os
-          app = "site/install/firmware/firmware.bin"
+          app = f"site/install/firmware/{tag}/firmware.bin"
           json.dump({"tag": tag, "size": os.path.getsize(app),
                      "sha256": hashlib.sha256(open(app, "rb").read()).hexdigest()},
                     open("site/install/firmware/version.json", "w"))

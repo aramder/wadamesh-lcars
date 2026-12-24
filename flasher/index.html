@@ -143,8 +143,13 @@
 </div>
 
 <script>
+  // GitHub Pages lets browsers keep files for 10 minutes, so right after a release a
+  // revisit could show the previous version. version.json and the manifest are always
+  // fetched fresh; the manifest points at images in a folder named for the release, so
+  // a cached older image can never be paired with a new manifest.
+  document.querySelector("esp-web-install-button").setAttribute("manifest", "firmware/manifest.json?t=" + Date.now());
   // version.json is written by the release workflow: tag, app size in bytes, app SHA-256.
-  fetch("firmware/version.json").then(r => r.json()).then(v => {
+  fetch("firmware/version.json", { cache: "no-store" }).then(r => r.json()).then(v => {
     const set = (id, t) => { const e = document.getElementById(id); if (e && t) e.textContent = t; };
     set("tag", v.tag); set("f-tag", v.tag);
     if (v.size) set("f-size", Number(v.size).toLocaleString("en-US") + " bytes");

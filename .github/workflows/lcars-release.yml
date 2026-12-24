@@ -114,6 +114,9 @@ jobs:
           # release downloads send no CORS headers, so the browser can't fetch them).
           cp flasher/index.html site/install/index.html
           cp flasher/root.html site/index.html
+          # The shared LCARS system (design/lcars/) that the pages link as ../lcars/.
+          mkdir -p site/lcars
+          cp design/lcars/lcars.css design/lcars/lcars.js site/lcars/
           cp dist/bootloader.bin dist/partitions.bin dist/boot_app0.bin site/install/firmware/
           cp "$B/firmware.bin" site/install/firmware/firmware.bin
           python3 - "$TAG" <<'EOF'
@@ -134,7 +137,11 @@ jobs:
               }],
           }
           json.dump(manifest, open("site/install/firmware/manifest.json", "w"), indent=2)
-          json.dump({"tag": tag}, open("site/install/firmware/version.json", "w"))
+          import hashlib, os
+          app = "site/install/firmware/firmware.bin"
+          json.dump({"tag": tag, "size": os.path.getsize(app),
+                     "sha256": hashlib.sha256(open(app, "rb").read()).hexdigest()},
+                    open("site/install/firmware/version.json", "w"))
           EOF
           (cd dist && sha256sum * > SHA256SUMS.txt)
           ls -laR dist site

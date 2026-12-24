@@ -1,0 +1,63 @@
+name: lcars-ci
+
+# Builds the LCARS T-Deck firmware on every push to lcars and every pull request
+# into it, and the stock T-Deck env beside it (AGENTS.md: shared-code changes must
+# leave other builds unaffected). Fails if either app image outgrows its OTA slot.
+# The LCARS image is kept as a workflow artifact for 14 days for testing; releases
+# come from lcars-release.yml on a tag.
+
+on:
+  push:
+    branches: [lcars]
+  pull_request:
+    branches: [lcars]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lcars-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [LilyGo_TDeck_lcars, LilyGo_TDeck_companion_radio_touch]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            .pio/libdeps
+          key: pio-${{ runner.os }}-${{ matrix.env }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-${{ runner.os }}-${{ matrix.env }}-
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Build
+        run: |
+          unset WIFI_SSID WIFI_PWD
+          pio run -e "${{ matrix.env }}"
+
+      - name: Check the app fits its OTA slot
+        run: python3 tools/lcars/check_size.py ".pio/build/${{ matrix.env }}/firmware.bin"
+
+      - name: Keep the LCARS image
+        if: matrix.env == 'LilyGo_TDeck_lcars'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wadamesh-lcars-tdeck-${{ github.sha }}
+          path: .pio/build/LilyGo_TDeck_lcars/firmware.bin
+          retention-days: 14

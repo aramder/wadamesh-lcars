@@ -53,7 +53,7 @@ Based on wadamesh beta_112, upstream's stable build. The fork moves to new upstr
 
 Every release on the [Releases page](https://github.com/aramder/wadamesh-lcars/releases) carries the firmware as `.bin` files with their checksums. All the ways below work over USB-C from Chrome or Edge on a computer (they use Web Serial, which Firefox and Safari don't have), with nothing to install. Back up first (see below).
 
-- **[wadamesh-lcars installer](https://aramd.net/wadamesh-lcars/)**: one button, always the latest release. Plug in the T-Deck, press Install, pick the port. Leave "Erase device" unticked to keep your settings, contacts and chats.
+- **[wadamesh-lcars installer](https://aramd.net/wadamesh-lcars/install/)**: one button, always the latest release. Plug in the T-Deck, press Install, pick the port. Leave "Erase device" unticked to keep your settings, contacts and chats.
 - **[Espressif ESP Tool](https://espressif.github.io/esptool-js/)** or **[Adafruit WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/)**: browser flashers that take any `.bin` you give them, at the address you type. Use them for a specific version or your own build. Connect at 921600 baud, then add one file per row:
 
   | Address | File |

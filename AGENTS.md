@@ -119,7 +119,8 @@ git push origin lcars-v1.0.0
 ```
 
 - The flasher and the "keeping data" esptool command write bootloader (0x0), partition table (0x8000), boot_app0 (0xe000) and app (0x10000) separately, like `pio run -t upload`, so NVS at 0x9000 and the data partitions survive. The user ticks "Erase device" for a clean install. The `-merged.bin` asset always wipes them.
-- The owner's GitHub Pages user site has a custom domain, so `aramder.github.io/wadamesh-lcars/` redirects to `https://aramd.net/wadamesh-lcars/`. Links in pages should not be derived from the `github.io` hostname.
+- The owner's GitHub Pages user site has a custom domain, so `aramder.github.io/wadamesh-lcars/` redirects to `https://aramd.net/wadamesh-lcars/` (`SITE_URL` in the workflow). Links in pages should not be derived from the `github.io` hostname.
+- Site layout: `/install/` is the flasher (`flasher/index.html`, with `firmware/` beside it), and the root (`flasher/root.html`) redirects there. A rendered README at `/docs` is planned, not built.
 - GitHub release downloads send no CORS headers, so the browser can't fetch them: the Pages site carries its own copy of the four parts beside `manifest.json`. Each full release replaces the site; older versions stay on the Releases page.
 - A tag without the `beta_` prefix reads as "no release number" to `firmwareReleaseN()`, and the update check and OTA are off under `WADA_LCARS`, so nothing compares an LCARS tag with upstream's `beta_N` releases.
 - One-time setup by the repository owner: Settings > Pages > Source: GitHub Actions; and Settings > Environments > github-pages > Deployment branches and tags: add the tag rule `lcars-v*` (by default only the default branch may deploy, so a tag-triggered deploy is refused).

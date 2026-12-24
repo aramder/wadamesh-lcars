@@ -9,8 +9,8 @@ name: lcars-release
 #      About page shows it, and fails if the app outgrows its OTA slot;
 #   2. creates the GitHub Release with the images, their offsets and SHA-256 sums;
 #   3. for a full release (no suffix), publishes the browser flasher (flasher/) with
-#      this build to GitHub Pages: plug the T-Deck in, open the page in Chrome or
-#      Edge, press Install.
+#      this build to GitHub Pages at $SITE_URL/install/: plug the T-Deck in, open the
+#      page in Chrome or Edge, press Install.
 #
 # The flasher writes bootloader, partition table, boot_app0 and app separately, like
 # `pio run -t upload`, so settings, keys, contacts and chats survive unless the user
@@ -30,6 +30,11 @@ on:
 
 permissions:
   contents: write   # create the Release and upload its assets
+
+env:
+  # The Pages site's public address. The owner's user site has a custom domain, so
+  # aramder.github.io/wadamesh-lcars/ redirects here.
+  SITE_URL: https://aramd.net/wadamesh-lcars
 
 concurrency:
   group: lcars-release
@@ -97,7 +102,9 @@ jobs:
         run: |
           B=.pio/build/LilyGo_TDeck_lcars
           A=~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin
-          mkdir -p dist site/firmware
+          # Site layout: /install/ is the flasher; the root only redirects there for
+          # now (a rendered README is meant for /docs later).
+          mkdir -p dist site/install/firmware
           cp "$B/bootloader.bin"        dist/bootloader.bin
           cp "$B/partitions.bin"        dist/partitions.bin
           cp "$A"                       dist/boot_app0.bin
@@ -105,9 +112,10 @@ jobs:
           cp "$B/firmware-merged.bin"   "dist/wadamesh-lcars-tdeck-$TAG-merged.bin"
           # The flasher site: page, manifest and the four parts, same origin (GitHub
           # release downloads send no CORS headers, so the browser can't fetch them).
-          cp flasher/index.html site/
-          cp dist/bootloader.bin dist/partitions.bin dist/boot_app0.bin site/firmware/
-          cp "$B/firmware.bin" site/firmware/firmware.bin
+          cp flasher/index.html site/install/index.html
+          cp flasher/root.html site/index.html
+          cp dist/bootloader.bin dist/partitions.bin dist/boot_app0.bin site/install/firmware/
+          cp "$B/firmware.bin" site/install/firmware/firmware.bin
           python3 - "$TAG" <<'EOF'
           import json, sys
           tag = sys.argv[1]
@@ -125,18 +133,16 @@ jobs:
                   ],
               }],
           }
-          json.dump(manifest, open("site/firmware/manifest.json", "w"), indent=2)
-          json.dump({"tag": tag}, open("site/firmware/version.json", "w"))
+          json.dump(manifest, open("site/install/firmware/manifest.json", "w"), indent=2)
+          json.dump({"tag": tag}, open("site/install/firmware/version.json", "w"))
           EOF
           (cd dist && sha256sum * > SHA256SUMS.txt)
-          ls -la dist site site/firmware
+          ls -laR dist site
 
       - name: Release notes
         env:
           TAG: ${{ steps.v.outputs.tag }}
-          REPO: ${{ github.repository }}
         run: |
-          OWNER="${REPO%%/*}"; NAME="${REPO#*/}"
           {
             # release-notes/<tag>.md, if present, is the write-up (markdown, used as is);
             # release-notes/<tag>.txt adds a bullet list of changes at the end.
@@ -145,7 +151,7 @@ jobs:
             echo
             echo "## Install"
             echo
-            echo "**Easiest:** open https://${OWNER}.github.io/${NAME}/ in Chrome or Edge on a computer, plug the T-Deck in by USB-C, press **Install** and pick the port. Leave **Erase device** unticked to keep your settings, contacts and chats."
+            echo "**Easiest:** open ${SITE_URL}/install/ in Chrome or Edge on a computer, plug the T-Deck in by USB-C, press **Install** and pick the port. Leave **Erase device** unticked to keep your settings, contacts and chats."
             echo
             echo "**Any version, in the browser:** [Espressif ESP Tool](https://espressif.github.io/esptool-js/) or [Adafruit WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/). Add \`bootloader.bin\` at 0x0, \`partitions.bin\` at 0x8000, \`boot_app0.bin\` at 0xe000 and the firmware at 0x10000 to keep your data, or the \`-merged.bin\` alone at 0x0 for a clean install."
             echo

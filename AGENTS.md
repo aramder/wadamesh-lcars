@@ -24,7 +24,7 @@ wadamesh-lcars is wadamesh (GPL-3.0, LVGL 8 touch firmware for MeshCore) with an
 - `src/helpers/esp32/TouchPrefsStore.*`: the look ID `TOUCH_LOOK_LCARS` (4; 3 stays the Cardputer Zero's Phosphor) and its default on this build.
 - `src/ui-touch/device_caps.h` and `web/CMakeLists.txt`: the `WADA_SIM_TDECK` and `WADA_LCARS` options of the desktop simulator.
 - `web/mesh/DemoBackend.cpp`: under `WADA_LCARS` the simulator's demo network is the Enterprise-D crew.
-- `tools/lcars/`: the helper scripts referenced below.
+- `tools/lcars/`: the helper scripts referenced below: screenshots, the simulator, the contrast audit, and the desk-station tools (`serial_log.py`, `device_query.py`, `flash_erase_write.sh`, `_port.py`).
 
 ## Ground rules
 
@@ -64,6 +64,44 @@ pio run -e LilyGo_TDeck_lcars -t upload       # build and flash over USB
 - `scripts/usbfiles.py` speaks the USB Files protocol, but opens the port the resetting way. Running it once per command resets the device each time and drops it out of USB Files (symptom: "No beacon"). Use `tools/lcars/usbfiles_gentle.py`, which opens gently and does all its transfers in one session. Open USB Files from the device's app drawer first.
 - In Git Bash, a device path like `/sd/screenshots` is rewritten into a Windows path before Python sees it. Run with `MSYS_NO_PATHCONV=1`, and give Python scripts Windows-style paths.
 - Importing `scripts/usbfiles.py` from another script writes `scripts/__pycache__/`. Set `sys.dont_write_bytecode = True` first, as `usbfiles_gentle.py` does, or delete the folder before committing.
+
+## Desk station: long-running monitoring
+
+A T-Deck on a stand, plugged into a desktop by USB all day, with an agent watching its log and talking to the radio now and then. One process owns the COM port at a time, and Windows locks a port exclusively, so the logger, a query, a flash and a screenshot transfer take turns.
+
+Tools, all in `tools/lcars/` and all finding the port by VID:PID `303A:1001` (`--port COMn` overrides):
+
+- `python tools/lcars/serial_log.py [--dir DIR]` appends to `DIR/tdeck-YYYY-MM-DD.log` (default `%USERPROFILE%\tdeck-logs`), one line per log line with an ISO timestamp. It opens the port with DTR and RTS low, reopens after a reset, unplug or replug (writing `[logger] port lost` and `[logger] opened COMn` lines), and starts a new file at local midnight. Start it in the background and leave it running; `--seconds N` is for a bounded capture.
+- `python tools/lcars/device_query.py` sends the companion `DEVICE_QUERY` frame and prints the reply (build date, model, firmware version). Stop the logger first.
+- `bash tools/lcars/flash_erase_write.sh [--no-erase] [PORT]` erases the whole flash and writes bootloader, partitions, boot_app0 and the app. It wipes keys, contacts, channels, chats and settings, so it is for a fresh unit only. The normal update is `pio run -e LilyGo_TDeck_lcars -t upload`, which keeps data. The first reset after a flash sometimes leaves the chip in download mode; the script waits and retries the hard reset.
+
+Not disturbing the device:
+
+- Never assert DTR or RTS. Windows does by default and that resets the chip. All the tools above hold both low; do the same in any script of your own.
+- Stop the logger before flashing, querying, or running `usbfiles_gentle.py`, then restart it. Reading the flash or opening the port the resetting way also ends USB Files mode. While USB Files is open the firmware ignores companion frames on USB (`g_usb_files_owns_serial`, `src/helpers/esp32/MultiTransportCompanionInterface.cpp:550-578`).
+- To check the log without stopping the logger, read the day's file; do not open the port.
+
+What to watch for in the log:
+
+- `[BOOT] ...` lines print at every start. `[BOOT] touch_boot_n=N reason=R nvs_free_entries=E` (`src/main.cpp:1029`) gives a running boot count, the ESP reset reason code and NVS headroom. A `touch_boot_n` that rises with no one pressing reset is an unplanned reset; `nvs_free_entries` near 0 is the known boot-loop trigger. A boot that stops short of `[BOOT] serial_interface ok` points at the step before it.
+- `[STALL] TAG NNNms` (`src/ui-touch/UITask.cpp:90799`) means an instrumented main-loop section blocked for 200 ms or more; TAG names the section. Occasional ones after a heavy page are normal. Repeated ones, or very long ones, are worth a note with the time and what the screen was doing. The last 16 also show at the bottom of Settings > About.
+- `Guru Meditation`, `Backtrace:`, `abort()` or `rst:` lines are crashes. Record the lines around them and the `touch_boot_n` that follows.
+- Silence is also a finding: a log that stops while the device is on means a hang or a lost port, and the `[logger]` lines say which.
+
+Talking to the radio over USB. The USB port carries both the debug log and the MeshCore companion protocol on the same CDC stream, so they work together, not one or the other:
+
+- The companion framing is `<` plus a two-byte length from the host and `>` plus a two-byte length from the device. The device sends no companion frames until a client has sent one valid frame, so the stream stays plain text until then (`web/third_party/meshcore/src/helpers/ArduinoSerialInterface.cpp:16-28, 71`; the firmware builds from the MeshCore library's copy of this file, which is the same code path as far as the repo shows). After that, frames are interleaved with `[BOOT]` and `[STALL]` text on the same port, so a client must resynchronize on `>` and a log reader will see binary noise. That is why the logger and a client should not run together.
+- The T-Deck env sets `MULTI_TRANSPORT_COMPANION` and `BLE_PIN_CODE` (`platformio.ini:664, 668`), and `main.cpp` starts `MultiTransportCompanionInterface` with USB, TCP (port 5000) and WebSocket (port 8765) together, with BLE alongside (`src/main.cpp:1647`, `src/helpers/esp32/MultiTransportCompanionInterface.h:15-33, 173`). All can be connected at once, and `setBroadcastResponses(true)` sends RX log and channel messages to every client (`src/main.cpp:1649`). Whether each is on depends on the saved settings (Wi-Fi and Bluetooth toggles).
+- Off-the-shelf clients (the `meshcore` Python package, `meshcore-cli`) speak this framing and should work over the USB port. That is unverified: nothing here proves it, and it has not been run against this firmware. Test on a quiet device with the logger stopped, and open the port with DTR and RTS low.
+
+Privacy: the log holds contact names, node IDs, channel names and message text, and the clock and place data the UI shows. Keep logs outside the repository (`%USERPROFILE%\tdeck-logs`), never commit or paste them whole into an issue, and strip names and IDs from any excerpt.
+
+Setting up a fresh desktop:
+
+- Git, Python 3 with `pip install pyserial`, and PlatformIO (`pip install platformio`, or the VS Code extension). Set `PYTHONUTF8=1` before any `pio` run, as in Building.
+- `git clone` this repo, check out `lcars`, and run `pio run -e LilyGo_TDeck_lcars` once (a few minutes; it fetches the platform and toolchains). Plug the T-Deck in and confirm with `python tools/lcars/device_query.py`.
+- WSL is only for the desktop simulator; the monitoring and flashing tools run in plain Windows Python and Git Bash.
+- Windows may name the port `COMn` differently after a replug into another USB socket; auto-detect by VID:PID handles it.
 
 ## Screenshots from the device
 

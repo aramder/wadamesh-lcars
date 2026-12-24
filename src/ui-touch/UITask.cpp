@@ -74676,6 +74676,20 @@ static void lcarsSplashForget() {
   s_lsp_frame = s_lsp_logo = nullptr;
   for (lv_obj_t*& l : s_lsp_txt) l = nullptr;
 }
+// The sequence's type stays at the Normal text size whatever the UI-size setting: its
+// captions and column numbers sit at fixed positions laid out for these faces, and the
+// bigger presets carry no Antonio. Antonio in the Normal chains' line box, as there.
+static lv_font_t s_lsp_font_12, s_lsp_semi_16;
+static void lspFontsInit() {
+  s_lsp_font_12 = lcars_font_12;
+  s_lsp_font_12.line_height = lv_font_montserrat_12.line_height;
+  s_lsp_font_12.base_line = lv_font_montserrat_12.base_line;
+  s_lsp_font_12.fallback = &lv_font_montserrat_12;
+  s_lsp_semi_16 = lcars_semi_16;
+  s_lsp_semi_16.line_height = ui_semibold_16.line_height;
+  s_lsp_semi_16.base_line = ui_semibold_16.base_line;
+  s_lsp_semi_16.fallback = &ui_semibold_16;
+}
 #endif
 
 // Brand colours, not the theme's: the splash continues the pre-LVGL screen,
@@ -74929,7 +74943,7 @@ static void lspFrameDrawCb(lv_event_t* e) {
 
   lv_draw_label_dsc_t ld;
   lv_draw_label_dsc_init(&ld);
-  ld.font = &g_font_12;
+  ld.font = &s_lsp_font_12;
   ld.color = lv_color_black();
   ld.align = LV_TEXT_ALIGN_RIGHT;
 
@@ -75233,6 +75247,7 @@ static lv_obj_t* lspCaption(const char* txt, const lv_font_t* font, uint32_t rgb
 static void lcarsSplashBuild() {
   using namespace lcars;
   s_lsp_fade = 1.0f;
+  lspFontsInit();
   // Each starfield dot flies to the nearest mesh node that still has room (three each).
   uint8_t used[7] = {};
   for (int i = 0; i < 21; ++i) {
@@ -75265,12 +75280,12 @@ static void lcarsSplashBuild() {
   lv_obj_add_event_cb(s_lsp_logo, lspLogoExtCb, LV_EVENT_REFR_EXT_DRAW_SIZE, nullptr);
   lv_obj_refresh_ext_draw_size(s_lsp_logo);
 
-  s_lsp_txt[0] = lspCaption("STARFLEET COMMAND", &g_font_semi_16, ALMOND_CREME, 151);
+  s_lsp_txt[0] = lspCaption("STARFLEET COMMAND", &s_lsp_semi_16, ALMOND_CREME, 151);
   s_lsp_txt[1] = lspCaption("UNITED FEDERATION OF PLANETS \xE2\x80\xA2 UTOPIA PLANITIA\nENCRYPTED COMMUNICATION",
-                            &g_font_12, ORANGE, 172);
-  s_lsp_txt[2] = lspCaption("WADA#EB943A MESH#", &g_font_semi_16, ALMOND_CREME, 151);
+                            &s_lsp_font_12, ORANGE, 172);
+  s_lsp_txt[2] = lspCaption("WADA#EB943A MESH#", &s_lsp_semi_16, ALMOND_CREME, 151);
   s_lsp_txt[3] = lspCaption("MESHCORE COMMUNICATIONS NETWORK\nLCARS INTERFACE \xE2\x80\xA2 TOUCH BETA",
-                            &g_font_12, ORANGE, 172);
+                            &s_lsp_font_12, ORANGE, 172);
   lv_obj_set_style_text_letter_space(s_lsp_txt[0], 2, LV_PART_MAIN);
   lv_obj_set_style_text_letter_space(s_lsp_txt[2], 5, LV_PART_MAIN);
 }

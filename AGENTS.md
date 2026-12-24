@@ -114,11 +114,12 @@ Two workflows of the fork's own, beside upstream's manual `release.yml` (left al
 Cutting a release:
 
 ```bash
-git tag -a lcars-v1.0.0 -m "lcars-v1.0.0"   # optional notes: release-notes/lcars-v1.0.0.txt, one per line
+git tag -a lcars-v1.0.0 -m "lcars-v1.0.0"   # write-up first: release-notes/lcars-v1.0.0.md (markdown, top of the release); .txt adds bullets
 git push origin lcars-v1.0.0
 ```
 
 - The flasher and the "keeping data" esptool command write bootloader (0x0), partition table (0x8000), boot_app0 (0xe000) and app (0x10000) separately, like `pio run -t upload`, so NVS at 0x9000 and the data partitions survive. The user ticks "Erase device" for a clean install. The `-merged.bin` asset always wipes them.
+- The owner's GitHub Pages user site has a custom domain, so `aramder.github.io/wadamesh-lcars/` redirects to `https://aramd.net/wadamesh-lcars/`. Links in pages should not be derived from the `github.io` hostname.
 - GitHub release downloads send no CORS headers, so the browser can't fetch them: the Pages site carries its own copy of the four parts beside `manifest.json`. Each full release replaces the site; older versions stay on the Releases page.
 - A tag without the `beta_` prefix reads as "no release number" to `firmwareReleaseN()`, and the update check and OTA are off under `WADA_LCARS`, so nothing compares an LCARS tag with upstream's `beta_N` releases.
 - One-time setup by the repository owner: Settings > Pages > Source: GitHub Actions; and Settings > Environments > github-pages > Deployment branches and tags: add the tag rule `lcars-v*` (by default only the default branch may deploy, so a tag-triggered deploy is refused).

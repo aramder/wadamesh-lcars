@@ -138,11 +138,16 @@ jobs:
         run: |
           OWNER="${REPO%%/*}"; NAME="${REPO#*/}"
           {
+            # release-notes/<tag>.md, if present, is the write-up (markdown, used as is);
+            # release-notes/<tag>.txt adds a bullet list of changes at the end.
+            if [ -f "release-notes/$TAG.md" ]; then cat "release-notes/$TAG.md"; echo; fi
             echo "LCARS-style skin for wadamesh on the LilyGo T-Deck and T-Deck Plus. Built by CI from \`${GITHUB_SHA}\`."
             echo
             echo "## Install"
             echo
             echo "**Easiest:** open https://${OWNER}.github.io/${NAME}/ in Chrome or Edge on a computer, plug the T-Deck in by USB-C, press **Install** and pick the port. Leave **Erase device** unticked to keep your settings, contacts and chats."
+            echo
+            echo "**Any version, in the browser:** [Espressif ESP Tool](https://espressif.github.io/esptool-js/) or [Adafruit WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/). Add \`bootloader.bin\` at 0x0, \`partitions.bin\` at 0x8000, \`boot_app0.bin\` at 0xe000 and the firmware at 0x10000 to keep your data, or the \`-merged.bin\` alone at 0x0 for a clean install."
             echo
             echo "**esptool, keeping data** (what the web flasher does):"
             echo '```'

@@ -70,7 +70,7 @@
 
     <h2>Before you install</h2>
     <p class="warn">Back up first: on the T-Deck, Settings &gt; Backups &gt; Export. The backup holds your node's private key, so keep it private. This page only talks to your device over USB; nothing is uploaded.</p>
-    <p>Images, checksums and esptool commands for each version are on the <a id="rel" href="#">releases page</a>.</p>
+    <p>Images, checksums and esptool commands for each version are on the <a href="https://github.com/aramder/wadamesh-lcars/releases">releases page</a>.</p>
 
     <footer>
       wadamesh-lcars is a fan skin for wadamesh (GPL-3.0). LCARS and STAR TREK are trademarks of CBS Studios Inc.; this project is not affiliated with or endorsed by them.
@@ -80,9 +80,6 @@
 </div>
 <script>
   fetch("firmware/version.json").then(r => r.json()).then(v => { document.getElementById("ver").textContent = v.tag; }).catch(() => {});
-  // owner.github.io/repo/ -> github.com/owner/repo/releases
-  const owner = location.hostname.split(".")[0], repo = location.pathname.split("/")[1];
-  if (location.hostname.endsWith("github.io") && repo) document.getElementById("rel").href = `https://github.com/${owner}/${repo}/releases`;
 </script>
 </body>
 </html>

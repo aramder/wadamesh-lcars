@@ -21,6 +21,9 @@ import time
 import serial
 
 sys.dont_write_bytecode = True
+# Names and messages carry emoji; the Windows console's code page can't print them.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _port import find_port
 

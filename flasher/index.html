@@ -60,6 +60,10 @@
   .bar.bot { grid-column: 2; grid-row: 3; align-self: start; height: var(--arm); }
   .bar > span { background: var(--c, var(--orange)); flex: var(--f, 1) 1 0; min-width: 1rem; }
   .bar > span:last-child { border-radius: 0 calc(var(--arm) / 2) calc(var(--arm) / 2) 0; }
+  /* a bar segment that is a link: black text on its fill; as the last segment it takes the rounded end */
+  .bar > a.link { flex: 0 0 auto; display: flex; align-items: center; padding: 0 1.1rem 0 .7rem; background: var(--c, var(--orange)); color: #000; font-size: 1.15rem; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; }
+  .bar > a.link:last-child { border-radius: 0 calc(var(--arm) / 2) calc(var(--arm) / 2) 0; }
+  .bar > a.link:hover, .bar > a.link:focus-visible { background: var(--almond-creme); outline: none; }
   .bar .label { flex: 0 0 auto; background: none; color: var(--orange); font-size: 2.2rem; line-height: var(--arm); padding: 0 .6rem; text-transform: uppercase; font-weight: 700; }
   .header { grid-column: 2; grid-row: 1; display: flex; justify-content: space-between; align-items: flex-start; padding: 0 .2rem 0 3.2rem; pointer-events: none; }
   .header h1 { margin: 0; font-size: 3rem; line-height: 1; color: var(--orange); text-transform: uppercase; font-weight: 700; }
@@ -67,7 +71,14 @@
 
   /* ---- sidebar blocks ---- */
   .rail { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
-  .rail > div { background: var(--c, var(--violet)); flex: var(--f, 1) 1 0; min-height: 1.8rem; display: flex; align-items: flex-end; justify-content: flex-end; padding: .25rem .6rem; color: #000; font-size: 1.15rem; }
+  .rail > * { background: var(--c, var(--violet)); flex: var(--f, 1) 1 0; min-height: 1.8rem; display: flex; align-items: flex-end; justify-content: flex-end; padding: .25rem .6rem; color: #000; font-size: 1.15rem; }
+  /* the rail as a plain-text menu: a readable word top left, its code small bottom right */
+  .rail > a { text-decoration: none; }
+  .rail > a:hover, .rail > a:focus-visible { background: var(--almond-creme); outline: none; }
+  .rail.menu > a { flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 3.6rem; padding: .35rem .6rem .3rem; }
+  .rail.menu .item { text-align: left; font-size: 1.4rem; line-height: 1.1; letter-spacing: .02em; }
+  .rail.menu .code { align-self: flex-end; font-size: .95rem; line-height: 1; opacity: .8; }
+  .rail.menu > a[aria-current="page"] .item::after { content: " \25C2"; }
 
   /* ---- main ---- */
   main { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 2rem; padding: .8rem 0 .8rem 3.2rem; min-height: 0; }
@@ -151,6 +162,7 @@
     .cascade { display: none; }
     .header { padding-left: 1.4rem; }
     .header .stardate { display: none; }
+    .rail.menu .item { font-size: 1.1rem; }
   }
 </style>
 </head>
@@ -162,16 +174,16 @@
     <div class="stardate">FIRMWARE INSTALLATION<br><span id="clock">--</span></div>
   </div>
   <div class="bar top" style="--d:2">
-    <span class="arm" style="--ec:var(--bluey)"></span><span style="--f:6"></span><span style="--c:var(--almond);--f:1"></span><span style="--c:var(--violet);--f:3"></span><span class="label">T-DECK</span><span style="--c:var(--butterscotch);--f:1"></span><span style="--c:var(--orange);--f:.6"></span>
+    <span class="arm" style="--ec:var(--bluey)"></span><span style="--f:6"></span><span style="--c:var(--almond);--f:1"></span><span style="--c:var(--violet);--f:3"></span><span class="label">T-DECK</span><span style="--c:var(--butterscotch);--f:1"></span><a class="link" href="https://aramd.net/" title="Back to aramd.net">aramd.net</a>
   </div>
 
-  <nav class="rail" aria-hidden="true">
-    <div style="--c:var(--violet);--f:1.2;--d:3">01-<span class="rnd">0482</span></div>
-    <div style="--c:var(--almond);--f:.7;--d:4" class="flick">02-<span class="rnd">9917</span></div>
-    <div style="--c:var(--bluey);--f:2;--d:5">03-<span class="rnd">2245</span></div>
-    <div style="--c:var(--butterscotch);--f:.6;--d:6;--fd:1.3s" class="flick">04-<span class="rnd">6603</span></div>
-    <div style="--c:var(--mauve);--f:1;--d:7">05-<span class="rnd">1170</span></div>
-    <div style="--c:var(--orange);--f:3;--d:8">USB</div>
+  <nav class="rail menu" aria-label="Site">
+    <a href="https://aramd.net/" style="--c:var(--violet);--f:1"><span class="item">Home</span><span class="code">01-<span class="rnd">0482</span></span></a>
+    <a href="./" aria-current="page" style="--c:var(--orange);--f:1"><span class="item">Install</span><span class="code">02-<span class="rnd">9917</span></span></a>
+    <a href="https://github.com/aramder/wadamesh-lcars/releases" style="--c:var(--bluey);--f:1"><span class="item">Releases</span><span class="code">03-<span class="rnd">2245</span></span></a>
+    <a href="https://github.com/aramder/wadamesh-lcars" style="--c:var(--butterscotch);--f:1"><span class="item">Source</span><span class="code">04-<span class="rnd">6603</span></span></a>
+    <div aria-hidden="true" style="--c:var(--mauve);--f:1;--d:8" class="flick">05-<span class="rnd">1170</span></div>
+    <div aria-hidden="true" style="--c:var(--almond);--f:3;--d:9">USB</div>
   </nav>
 
   <main>

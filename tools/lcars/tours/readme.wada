@@ -4,7 +4,8 @@
 # x=18: Chats y=50, Contacts y=90, Home y=130, Map y=175, Settings y=210.
 # Commands: wait MS | tap X Y | hold X Y [MS] | drag X0 Y0 X1 Y1 [MS] | wheel X Y DY
 #           | type TEXT | key NAME | shot NAME | quit
-wait 5000
+# The LCARS boot sequence runs about 13.2 s: the skip tap has to land after it.
+wait 16000
 tap 60 162
 # long wait: the demo's "New contact" toasts pass before the Home shot
 wait 12000
@@ -15,8 +16,13 @@ shot sim-chats
 # the Data thread is the second row
 tap 200 128
 wait 3500
+# scroll up a little so Data's last reply clears the compose bar
+drag 160 170 160 120 600
+wait 2000
 shot sim-data
-key esc
+# the on-screen back arrow; `key esc` counts as an external keyboard and puts
+# hotkey letters on the sidebar
+tap 64 24
 wait 2500
 tap 18 210
 wait 3000

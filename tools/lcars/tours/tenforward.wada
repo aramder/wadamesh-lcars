@@ -2,8 +2,9 @@
 # readme.wada. A conversation opens at its first unread message the first time and at
 # its newest message after that, so the scroll needed depends on what was opened before.
 # Dragging DOWN (y grows) scrolls a conversation towards older messages; dragging UP
-# scrolls towards newer ones. Expect to adjust the last drag by eye.
-wait 8000
+# scrolls towards newer ones. Expect to adjust the last drags by eye.
+# The LCARS boot sequence runs about 13.2 s: wait it out before the first tap.
+wait 16000
 tap 18 50
 wait 2500
 # scroll the chat list so Ten Forward's row is on screen, then open it
@@ -11,7 +12,13 @@ drag 200 210 200 100 600
 wait 2000
 tap 200 178
 wait 3500
-drag 160 115 160 175 600
+# step up towards newer messages until Riker's message is at the top (measured
+# 2026-12-24: 60, 40 and 30 px give the README framing)
+drag 160 175 160 115 600
+wait 2000
+drag 160 175 160 135 600
+wait 2000
+drag 160 175 160 145 600
 wait 2000
 shot sim-tenforward
 quit

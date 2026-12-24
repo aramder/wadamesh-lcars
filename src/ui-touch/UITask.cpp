@@ -74679,12 +74679,18 @@ static void lcarsSplashForget() {
 // The sequence's type stays at the Normal text size whatever the UI-size setting: its
 // captions and column numbers sit at fixed positions laid out for these faces, and the
 // bigger presets carry no Antonio. Antonio in the Normal chains' line box, as there.
-static lv_font_t s_lsp_font_12, s_lsp_semi_16;
+// The two-line captions are a size up from the column numbers: at 14 px the longest
+// line measures about 237 px of the 268 px caption box (at 16 it would wrap).
+static lv_font_t s_lsp_font_12, s_lsp_font_14, s_lsp_semi_16;
 static void lspFontsInit() {
   s_lsp_font_12 = lcars_font_12;
   s_lsp_font_12.line_height = lv_font_montserrat_12.line_height;
   s_lsp_font_12.base_line = lv_font_montserrat_12.base_line;
   s_lsp_font_12.fallback = &lv_font_montserrat_12;
+  s_lsp_font_14 = lcars_font_14;
+  s_lsp_font_14.line_height = lv_font_montserrat_14.line_height;
+  s_lsp_font_14.base_line = lv_font_montserrat_14.base_line;
+  s_lsp_font_14.fallback = &lv_font_montserrat_14;
   s_lsp_semi_16 = lcars_semi_16;
   s_lsp_semi_16.line_height = ui_semibold_16.line_height;
   s_lsp_semi_16.base_line = ui_semibold_16.base_line;
@@ -75282,10 +75288,10 @@ static void lcarsSplashBuild() {
 
   s_lsp_txt[0] = lspCaption("STARFLEET COMMAND", &s_lsp_semi_16, ALMOND_CREME, 151);
   s_lsp_txt[1] = lspCaption("UNITED FEDERATION OF PLANETS \xE2\x80\xA2 UTOPIA PLANITIA\nENCRYPTED COMMUNICATION",
-                            &s_lsp_font_12, ORANGE, 172);
+                            &s_lsp_font_14, ORANGE, 172);
   s_lsp_txt[2] = lspCaption("WADA#EB943A MESH#", &s_lsp_semi_16, ALMOND_CREME, 151);
   s_lsp_txt[3] = lspCaption("MESHCORE COMMUNICATIONS NETWORK\nLCARS INTERFACE \xE2\x80\xA2 TOUCH BETA",
-                            &s_lsp_font_12, ORANGE, 172);
+                            &s_lsp_font_14, ORANGE, 172);
   lv_obj_set_style_text_letter_space(s_lsp_txt[0], 2, LV_PART_MAIN);
   lv_obj_set_style_text_letter_space(s_lsp_txt[2], 5, LV_PART_MAIN);
 }

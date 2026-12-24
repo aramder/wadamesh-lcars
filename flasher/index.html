@@ -1,85 +1,250 @@
 <!DOCTYPE html>
+<!--
+  wadamesh-lcars firmware installer. Deployed by .github/workflows/lcars-release.yml
+  with firmware/ (manifest.json, version.json and the four images) beside it.
+
+  wadamesh-lcars is an unofficial fan skin for wadamesh (GPL-3.0).
+  LCARS and STAR TREK are trademarks of CBS Studios Inc.; this project is not
+  affiliated with or endorsed by them. Colors: the LCARS Classic palette from
+  TheLCARS.com, used with permission. Antonio font: SIL Open Font License 1.1.
+  Installer: ESP Web Tools (Apache-2.0).
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>wadamesh-lcars flasher</title>
-<!-- Deployed by .github/workflows/lcars-release.yml with firmware/ beside it. -->
+<title>wadamesh-lcars installer</title>
+<meta name="description" content="Install the wadamesh-lcars firmware on a LilyGo T-Deck from the browser, over USB.">
+<meta name="copyright" content="wadamesh-lcars: unofficial fan skin for wadamesh (GPL-3.0). LCARS and STAR TREK are trademarks of CBS Studios Inc.; not affiliated with or endorsed by them. Palette by TheLCARS.com, used with permission. Antonio font: SIL OFL 1.1.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet">
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
-  :root { --orange: #ff9900; --butterscotch: #ff9966; --violet: #cc99ff; --blue: #9999ff; --black: #000; --text: #ffcc99; }
+  /* LCARS Classic, as in src/ui-touch/LcarsPalette.h */
+  :root {
+    --orange: #eb943a; --butterscotch: #ea9c72; --almond: #d29b7f; --almond-creme: #fcc19f;
+    --barley: #edb378; --bluey: #8899ff; --violet: #baa4e5; --lilac: #8a72a7; --mauve: #c082a9;
+    --sienna: #c47d69; --red: #cf4f4f; --mars: #ff2200; --black: #000;
+    --gap: .35rem;
+    --rail: 9rem;          /* sidebar width */
+    --top: 6.5rem;         /* top frame height */
+    --bot: 3.2rem;         /* bottom frame height */
+    --arm: 1.6rem;         /* horizontal bar thickness */
+  }
+  /* Everything is in rem, and the rem follows the window: the frame scales to the screen. */
+  html { font-size: clamp(9px, min(1.15vw, 2.05vh), 22px); }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--black); color: var(--text); font: 18px/1.5 Antonio, "Arial Narrow", sans-serif; letter-spacing: .02em; }
-  .frame { display: grid; grid-template-columns: 120px 1fr; min-height: 100vh; }
-  .rail { display: flex; flex-direction: column; gap: 6px; padding-top: 0; }
-  .rail .elbow { height: 90px; background: var(--orange); border-bottom-left-radius: 0; border-top-left-radius: 60px; }
-  .rail .block { flex: 0 0 64px; background: var(--violet); display: flex; align-items: flex-end; justify-content: flex-end; padding: 4px 10px; color: #000; font-size: 14px; }
-  .rail .block:nth-child(3) { background: var(--blue); }
-  .rail .block:nth-child(4) { background: var(--butterscotch); }
-  .rail .fill { flex: 1; background: var(--orange); border-bottom-left-radius: 60px; }
-  main { padding: 0 24px 40px 12px; max-width: 760px; }
-  .bar { height: 30px; background: var(--orange); margin: 0 0 24px -12px; border-radius: 0 15px 15px 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 18px; color: #000; font-size: 16px; }
-  h1 { font-size: 44px; line-height: 1; margin: 0 0 6px; color: var(--orange); text-transform: uppercase; font-weight: 700; }
-  h2 { color: var(--violet); text-transform: uppercase; font-size: 22px; margin: 28px 0 8px; }
-  .version { color: var(--blue); }
-  ol { padding-left: 22px; } li { margin: 6px 0; }
-  code { color: var(--butterscotch); }
-  a { color: var(--blue); }
-  esp-web-install-button { --esp-tools-button-color: var(--orange); --esp-tools-button-text-color: #000; --esp-tools-button-border-radius: 22px; }
-  .install { margin: 18px 0; }
-  .warn { border-left: 10px solid var(--butterscotch); padding: 6px 12px; }
-  footer { margin-top: 40px; font-size: 14px; color: #aa8866; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--black); color: var(--almond-creme); font-family: Antonio, "Arial Narrow", sans-serif; letter-spacing: .03em; overflow: hidden; }
+
+  .lcars { display: grid; height: 100vh; padding: 1rem;
+    grid-template-columns: var(--rail) 1fr;
+    grid-template-rows: var(--top) 1fr var(--bot);
+    gap: var(--gap) 0; }
+
+  /* ---- elbows: the column turns into the bar's first segment (same color, no gap),
+         with a rounded outer corner and a concave fillet under the turn ---- */
+  .elbow { position: relative; background: var(--ec); }
+  .elbow.top { --ec: var(--bluey); border-top-left-radius: 4rem; grid-column: 1; grid-row: 1; }
+  .elbow.bot { --ec: var(--red); border-bottom-left-radius: 3rem; grid-column: 1; grid-row: 3; }
+  .elbow::after { content: ""; position: absolute; left: 100%; width: 2.4rem; height: 2.4rem; background: var(--ec); }
+  .elbow.top::after { top: 100%; -webkit-mask: radial-gradient(circle at 100% 100%, transparent 2.4rem, #000 2.41rem); mask: radial-gradient(circle at 100% 100%, transparent 2.4rem, #000 2.41rem); }
+  .elbow.bot::after { bottom: 100%; -webkit-mask: radial-gradient(circle at 100% 0, transparent 2.4rem, #000 2.41rem); mask: radial-gradient(circle at 100% 0, transparent 2.4rem, #000 2.41rem); }
+  .bar > span.arm { background: var(--ec); flex: 0 0 2.4rem; border-radius: 0; }
+  .elbow .code { position: absolute; left: 1.2rem; bottom: .4rem; color: #000; font-size: 1.1rem; }
+  .elbow.bot .code { bottom: auto; top: .5rem; }
+
+  /* ---- top and bottom bars ---- */
+  .bar { display: flex; gap: var(--gap); min-width: 0; }
+  .bar.top { grid-column: 2; grid-row: 1; align-self: end; height: var(--arm); }
+  .bar.bot { grid-column: 2; grid-row: 3; align-self: start; height: var(--arm); }
+  .bar > span { background: var(--c, var(--orange)); flex: var(--f, 1) 1 0; min-width: 1rem; }
+  .bar > span:last-child { border-radius: 0 calc(var(--arm) / 2) calc(var(--arm) / 2) 0; }
+  .bar .label { flex: 0 0 auto; background: none; color: var(--orange); font-size: 2.2rem; line-height: var(--arm); padding: 0 .6rem; text-transform: uppercase; font-weight: 700; }
+  .header { grid-column: 2; grid-row: 1; display: flex; justify-content: space-between; align-items: flex-start; padding: 0 .2rem 0 3.2rem; pointer-events: none; }
+  .header h1 { margin: 0; font-size: 3rem; line-height: 1; color: var(--orange); text-transform: uppercase; font-weight: 700; }
+  .header .stardate { color: var(--bluey); font-size: 1.4rem; text-align: right; }
+
+  /* ---- sidebar blocks ---- */
+  .rail { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
+  .rail > div { background: var(--c, var(--violet)); flex: var(--f, 1) 1 0; min-height: 1.8rem; display: flex; align-items: flex-end; justify-content: flex-end; padding: .25rem .6rem; color: #000; font-size: 1.15rem; }
+
+  /* ---- main ---- */
+  main { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 2rem; padding: .8rem 0 .8rem 3.2rem; min-height: 0; }
+  /* The panel scrolls inside the frame: an LCARS pill for a thumb on a dark track, and
+     the text fades out at the edges instead of being cut off at the frame. */
+  .panel { overflow: auto; min-height: 0; padding: .4rem 1.4rem 2.5rem 0; scroll-behavior: smooth; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: var(--orange) #1a1206;
+    -webkit-mask: linear-gradient(to bottom, transparent 0, #000 .6rem, #000 calc(100% - 2.6rem), transparent 100%);
+            mask: linear-gradient(to bottom, transparent 0, #000 .6rem, #000 calc(100% - 2.6rem), transparent 100%); }
+  .panel::-webkit-scrollbar { width: .7rem; }
+  .panel::-webkit-scrollbar-track { background: #1a1206; border-radius: .35rem; margin: .6rem 0 2.6rem; }
+  .panel::-webkit-scrollbar-thumb { background: var(--orange); border-radius: .35rem; }
+  .panel::-webkit-scrollbar-thumb:hover { background: var(--almond-creme); }
+  .panel::-webkit-scrollbar-button { display: none; }
+  h2 { margin: 1.2rem 0 .3rem; font-size: 1.5rem; color: var(--violet); text-transform: uppercase; letter-spacing: .08em; }
+  h2:first-child { margin-top: 0; }
+  p, li { font-size: 1.35rem; line-height: 1.35; margin: .3rem 0; }
+  ol { margin: 0; padding-left: 1.6rem; }
+  b { color: var(--orange); font-weight: 400; }
+  /* identifiers (port names, menu paths) as LCARS readouts: Antonio, capitals, on a dark tag */
+  .tag { font-family: Antonio, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--almond-creme); background: #1d1208; border-left: .45rem solid var(--bluey); padding: 0 .45rem; white-space: nowrap; }
+  a { color: var(--bluey); }
+  .status { display: flex; align-items: center; gap: 1rem; margin: .2rem 0 1rem; font-size: 1.5rem; text-transform: uppercase; }
+  .status .ver { color: var(--bluey); }
+  .light { width: 1rem; height: 1rem; border-radius: 50%; background: var(--orange); }
+
+  /* the install button, as an LCARS pill */
+  .go { font: 700 1.8rem Antonio, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #000; background: var(--orange); border: 0; border-radius: 2rem; padding: .55rem 2.4rem .55rem 1.6rem; cursor: pointer; text-align: right; min-width: 16rem; }
+  .go:hover { background: var(--almond-creme); }
+  .go:active { background: var(--mars); }
+  .nope { display: inline-block; font-size: 1.35rem; color: var(--red); border-left: .8rem solid var(--red); padding: .3rem .8rem; }
+  .warn { border-left: .8rem solid var(--butterscotch); padding: .2rem .8rem; }
+
+  /* ---- ESP Web Tools' dialogs (Material 3 web components) in the LCARS palette ----
+     Their styles set these variables on the dialog element's :host; a page rule on the
+     element itself wins over :host, and the values inherit into its shadow DOM. */
+  ewt-install-dialog, ewt-no-port-picked-dialog, ew-dialog {
+    --roboto-font: Antonio, "Arial Narrow", sans-serif;
+    --md-ref-typeface-brand: Antonio, sans-serif; --md-ref-typeface-plain: Antonio, sans-serif;
+    --md-sys-typescale-headline-font: Antonio, sans-serif; --md-sys-typescale-title-font: Antonio, sans-serif;
+    --md-sys-color-primary: #eb943a; --md-sys-color-on-primary: #000;
+    --md-sys-color-surface: #000; --md-sys-color-surface-container: #000;
+    --md-sys-color-surface-container-high: #000; --md-sys-color-surface-container-highest: #1a1206;
+    --md-sys-color-secondary-container: #2a1c0c; --md-sys-color-on-secondary-container: #fcc19f;
+    --md-sys-color-on-surface: #fcc19f; --md-sys-color-on-surface-variant: #ea9c72;
+    --md-sys-color-secondary: #8899ff; --md-sys-color-shadow: #000;
+    --text-color: #ea9c72; --danger-color: #cf4f4f;
+    --md-dialog-container-color: #000; --md-dialog-headline-color: #eb943a;
+    --md-dialog-supporting-text-color: #fcc19f; --md-dialog-container-shape: 1.6rem;
+    --md-circular-progress-active-indicator-color: #eb943a;
+    --md-checkbox-selected-container-color: #eb943a; --md-checkbox-outline-color: #8899ff;
+  }
+
+  /* ---- data cascade ---- */
+  .cascade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 .9rem; align-content: start; overflow: hidden; font-size: 1.15rem; line-height: 1.32; text-align: right; color: var(--orange); }
+  .cascade span { display: block; transition: color .12s; }
+  .cascade span.hot { color: var(--almond-creme); }
+  .cascade span.cool { color: var(--bluey); }
+  .cascade span.dim { color: var(--sienna); }
+
+  /* ---- motion ---- */
+  @keyframes flick { 0%, 100% { opacity: 1; } 45% { opacity: 1; } 50% { opacity: .25; } 55% { opacity: 1; } 70% { opacity: .55; } 75% { opacity: 1; } }
+  @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .15; } }
+  @keyframes powerup { 0% { opacity: 0; } 30% { opacity: .9; } 40% { opacity: .1; } 55% { opacity: 1; } 65% { opacity: .4; } 100% { opacity: 1; } }
+  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
+  .boot > * { opacity: 0; animation: powerup .5s steps(6) forwards; animation-delay: calc(var(--d, 0) * 90ms); }
+  .blink { animation: blink 1.1s steps(1) infinite; }
+  .flick { animation: flick 3.7s infinite; animation-delay: var(--fd, 0s); }
+  .scan { position: relative; overflow: hidden; height: .55rem; background: #1a1206; margin: .8rem 0 0; border-radius: .3rem; }
+  .scan::after { content: ""; position: absolute; inset: 0; width: 25%; background: linear-gradient(90deg, transparent, var(--orange), transparent); animation: sweep 2.4s linear infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .boot > *, .blink, .flick, .scan::after { animation: none !important; opacity: 1 !important; }
+  }
+
+  /* ---- narrow screens: drop the cascade, shrink the rail (no Web Serial on phones anyway) ---- */
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    html { font-size: clamp(10px, 2.6vw, 16px); }
+    body { overflow: auto; }
+    .lcars { height: auto; min-height: 100vh; --rail: 5.5rem; }
+    main { grid-template-columns: 1fr; padding-left: 1.4rem; }
+    .cascade { display: none; }
+    .header { padding-left: 1.4rem; }
+    .header .stardate { display: none; }
+  }
 </style>
 </head>
 <body>
-<div class="frame">
-  <div class="rail" aria-hidden="true">
-    <div class="elbow"></div>
-    <div class="block">01-INSTALL</div>
-    <div class="block">02-USB</div>
-    <div class="block">03-T-DECK</div>
-    <div class="fill"></div>
+<div class="lcars boot">
+  <div class="elbow top" style="--d:0"><span class="code">LCARS 4471</span></div>
+  <div class="header" style="--d:1">
+    <h1>wadamesh-lcars</h1>
+    <div class="stardate">FIRMWARE INSTALLATION<br><span id="clock">--</span></div>
   </div>
+  <div class="bar top" style="--d:2">
+    <span class="arm" style="--ec:var(--bluey)"></span><span style="--f:6"></span><span style="--c:var(--almond);--f:1"></span><span style="--c:var(--violet);--f:3"></span><span class="label">T-DECK</span><span style="--c:var(--butterscotch);--f:1"></span><span style="--c:var(--orange);--f:.6"></span>
+  </div>
+
+  <nav class="rail" aria-hidden="true">
+    <div style="--c:var(--violet);--f:1.2;--d:3">01-<span class="rnd">0482</span></div>
+    <div style="--c:var(--almond);--f:.7;--d:4" class="flick">02-<span class="rnd">9917</span></div>
+    <div style="--c:var(--bluey);--f:2;--d:5">03-<span class="rnd">2245</span></div>
+    <div style="--c:var(--butterscotch);--f:.6;--d:6;--fd:1.3s" class="flick">04-<span class="rnd">6603</span></div>
+    <div style="--c:var(--mauve);--f:1;--d:7">05-<span class="rnd">1170</span></div>
+    <div style="--c:var(--orange);--f:3;--d:8">USB</div>
+  </nav>
+
   <main>
-    <div class="bar">WADAMESH-LCARS</div>
-    <h1>Firmware installer</h1>
-    <div>LCARS-style skin for wadamesh on the LilyGo T-Deck and T-Deck Plus. Version <span class="version" id="ver">...</span></div>
-
-    <div class="install">
+    <section class="panel" style="--d:9">
+      <div class="status"><span class="light blink" aria-hidden="true"></span><span>Standing by</span><span class="ver" id="ver">version --</span></div>
       <esp-web-install-button manifest="firmware/manifest.json">
-        <span slot="unsupported">This browser can't talk to USB devices. Use Chrome or Edge on a computer.</span>
-        <span slot="not-allowed">The page must be opened over https.</span>
+        <button slot="activate" class="go">Install</button>
+        <span slot="unsupported" class="nope">This browser can't reach USB devices. Use Chrome or Edge on a computer.</span>
+        <span slot="not-allowed" class="nope">Open this page over https.</span>
       </esp-web-install-button>
-    </div>
+      <div class="scan" aria-hidden="true"></div>
 
-    <h2>How to install</h2>
-    <ol>
-      <li>Plug the T-Deck into this computer with a USB-C data cable and switch it on.</li>
-      <li>Press <b>Install</b> above and pick the port named <code>USB JTAG/serial debug unit</code> or <code>USB Serial Device</code>.</li>
-      <li>Leave <b>Erase device</b> unticked to keep your node, contacts, channels and chats. Tick it only for a clean start.</li>
-      <li>Wait for the install to finish (about a minute). The T-Deck restarts into the LCARS boot sequence.</li>
-    </ol>
+      <h2>Procedure</h2>
+      <ol>
+        <li>Connect the T-Deck to this computer with a USB-C data cable and switch it on.</li>
+        <li>Press <b>Install</b> and pick the port named <span class="tag">USB JTAG/serial debug unit</span> or <span class="tag">USB Serial Device</span>.</li>
+        <li>Leave <b>Erase device</b> unticked to keep your node, contacts, channels and chats. Tick it only for a clean start.</li>
+        <li>Wait about a minute. The T-Deck restarts into the LCARS boot sequence.</li>
+      </ol>
 
-    <h2>If it doesn't connect</h2>
-    <ol>
-      <li>Switch the T-Deck off. Hold the trackball down, switch it on, then let go. The screen stays dark; that is download mode.</li>
-      <li>Press <b>Install</b> again. After it finishes, press the reset button or switch the T-Deck off and on.</li>
-    </ol>
+      <h2>No connection</h2>
+      <ol>
+        <li>Switch the T-Deck off, hold the trackball down, switch it on, then let go. A dark screen is download mode.</li>
+        <li>Press <b>Install</b> again. Afterwards, press reset or switch it off and on.</li>
+      </ol>
 
-    <h2>Before you install</h2>
-    <p class="warn">Back up first: on the T-Deck, Settings &gt; Backups &gt; Export. The backup holds your node's private key, so keep it private. This page only talks to your device over USB; nothing is uploaded.</p>
-    <p>Images, checksums and esptool commands for each version are on the <a href="https://github.com/aramder/wadamesh-lcars/releases">releases page</a>.</p>
-
-    <footer>
-      wadamesh-lcars is a fan skin for wadamesh (GPL-3.0). LCARS and STAR TREK are trademarks of CBS Studios Inc.; this project is not affiliated with or endorsed by them.
-      Palette by TheLCARS.com, used with permission. Antonio font: SIL Open Font License 1.1.
-    </footer>
+      <h2>Before you begin</h2>
+      <p class="warn">Back up first: <span class="tag">Settings › Backups › Export</span> on the T-Deck. The file holds your node's private key, so keep it private. This page only talks to your device over USB; nothing is uploaded.</p>
+      <p>Older versions, checksums and esptool commands: <a href="https://github.com/aramder/wadamesh-lcars/releases">releases</a>.</p>
+    </section>
+    <section class="cascade" id="cascade" aria-hidden="true" style="--d:10"></section>
   </main>
+
+  <div class="elbow bot" style="--d:11"><span class="code">SECTOR 001</span></div>
+  <div class="bar bot" style="--d:12">
+    <span class="arm" style="--ec:var(--red)"></span><span style="--c:var(--red);--f:1"></span><span style="--c:var(--lilac);--f:4"></span><span style="--c:var(--almond);--f:.8"></span><span style="--c:var(--bluey);--f:2"></span><span style="--c:var(--orange);--f:.5"></span>
+  </div>
 </div>
+
 <script>
   fetch("firmware/version.json").then(r => r.json()).then(v => { document.getElementById("ver").textContent = v.tag; }).catch(() => {});
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const digits = n => String(Math.floor(Math.random() * 10 ** n)).padStart(n, "0");
+
+  // The data cascade: columns of numbers that rewrite themselves now and then.
+  const cascade = document.getElementById("cascade");
+  const widths = [2, 5, 3, 6], cells = [];
+  const rows = Math.ceil(window.innerHeight / 18) + 4;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < 4; c++) {
+    const s = document.createElement("span");
+    s.textContent = digits(widths[c] + (r % 3 === 1 ? -1 : 0));
+    if (Math.random() < .08) s.className = "cool"; else if (Math.random() < .12) s.className = "dim";
+    cascade.appendChild(s); cells.push([s, c]);
+  }
+  const tick = () => {
+    for (let i = 0; i < 9; i++) {
+      const [s, c] = cells[Math.floor(Math.random() * cells.length)];
+      s.textContent = digits(widths[c]);
+      s.classList.add("hot"); setTimeout(() => s.classList.remove("hot"), 160 + Math.random() * 400);
+    }
+  };
+
+  // Sidebar codes that change now and then.
+  const rnd = [...document.querySelectorAll(".rnd")];
+  const codes = () => { const e = rnd[Math.floor(Math.random() * rnd.length)]; e.textContent = digits(4); };
+
+  // Clock in the header, as a stardate-ish readout.
+  const clock = document.getElementById("clock");
+  const time = () => { const d = new Date(); clock.textContent = d.getFullYear() + "." + String(Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5)).padStart(3, "0") + " " + d.toTimeString().slice(0, 8); };
+  time(); setInterval(time, 1000);
+
+  if (!still) { setInterval(tick, 140); setInterval(codes, 900); }
 </script>
 </body>
 </html>

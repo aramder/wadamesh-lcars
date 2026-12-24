@@ -49,6 +49,25 @@ The skin costs 62,288 bytes of flash over the stock T-Deck build (3,971,865 agai
 
 Based on wadamesh beta_112, upstream's stable build. The fork moves to new upstream stable tags as they're released.
 
+## Install a release
+
+Every release on the [Releases page](https://github.com/aramder/wadamesh-lcars/releases) carries the firmware as `.bin` files with their checksums. All the ways below work over USB-C from Chrome or Edge on a computer (they use Web Serial, which Firefox and Safari don't have), with nothing to install. Back up first (see below).
+
+- **[wadamesh-lcars installer](https://aramd.net/wadamesh-lcars/)**: one button, always the latest release. Plug in the T-Deck, press Install, pick the port. Leave "Erase device" unticked to keep your settings, contacts and chats.
+- **[Espressif ESP Tool](https://espressif.github.io/esptool-js/)** or **[Adafruit WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/)**: browser flashers that take any `.bin` you give them, at the address you type. Use them for a specific version or your own build. Connect at 921600 baud, then add one file per row:
+
+  | Address | File |
+  |---|---|
+  | `0x0` | `bootloader.bin` |
+  | `0x8000` | `partitions.bin` |
+  | `0xe000` | `boot_app0.bin` |
+  | `0x10000` | `wadamesh-lcars-tdeck-<version>.bin` (the firmware) |
+
+  Writing these four keeps your data. For a clean install, write `wadamesh-lcars-tdeck-<version>-merged.bin` alone at `0x0` instead; it wipes keys, contacts, chats and settings. Don't press either tool's Erase button unless you want that too.
+- **esptool** from a terminal does the same: `esptool --chip esp32s3 write_flash 0x0 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 wadamesh-lcars-tdeck-<version>.bin`
+
+If the T-Deck doesn't show up as a port, switch it off, hold the trackball down while switching it on, and try again; after flashing, press reset or switch it off and on.
+
 ## Build and flash
 
 You need [PlatformIO](https://platformio.org/). It pulls the toolchain and every library on the first build.

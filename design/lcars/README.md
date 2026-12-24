@@ -249,7 +249,7 @@ On site pages the rail is a plain-text menu, the way a site menu reads: each blo
 <button class="pill small" style="--c:var(--lilac)">Channel 1</button>
 ```
 
-Black text, right-aligned, on a light fill. Orange is the primary action and other light colors are secondary. States: hover turns almond creme, a press flashes mars, `aria-pressed="true"` shows almond creme with a colored inset bar, and `disabled` is dusty mauve.
+Black text, right-aligned, on a light fill. Orange is the primary action and other light colors are secondary. States: hover turns almond creme, a press flashes mars, `aria-pressed="true"` shows a plain almond creme fill (an inset bar of the base color drew as a crescent on a fully rounded pill, so there is none), and `disabled` is dusty mauve. A toggle's label says what a press does next: the motion toggle reads "Motion off" while things move and "Motion on" once they are stopped (lcars.js sets it).
 
 A `.pill.tall` is taller with its label in the bottom right corner, for the `.pill-grid` in a double frame's header (`--cols` sets the columns, two by default).
 

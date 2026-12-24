@@ -208,7 +208,9 @@ a:hover { color: var(--almond-creme); }
 }
 .pill:hover { background: var(--almond-creme); color: var(--on-fill); }
 .pill:active { background: var(--mars); }
-.pill[aria-pressed="true"] { background: var(--almond-creme); box-shadow: inset .5rem 0 0 var(--c, var(--accent)); }
+/* Pressed (a toggle that is on): lit in almond creme. No inset edge: on a fully rounded
+   pill it drew as a crescent of the base color at the left end. */
+.pill[aria-pressed="true"] { background: var(--almond-creme); }
 .pill:disabled, .pill[aria-disabled="true"] { background: var(--dusty-mauve); color: var(--on-fill); cursor: not-allowed; }
 .pill.big { font-size: 1.8rem; min-width: 16rem; padding: .55rem 2.4rem .55rem 1.6rem; }
 .pill.small { font-size: 1.15rem; min-width: 6rem; padding: .3rem 1rem .3rem .8rem; }

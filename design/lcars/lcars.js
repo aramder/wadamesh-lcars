@@ -116,11 +116,14 @@
   // Motion toggle: data-motion="off" on the frame stops every animation, sweep and rewrite.
   for (const b of document.querySelectorAll("[data-motion-toggle]")) {
     const frame = b.closest(".lcars") || document.querySelector(".lcars");
-    b.setAttribute("aria-pressed", String(frame.dataset.motion === "off"));
+    // The label says what a press does next: "Motion off" while things move, "Motion on"
+    // once they are stopped. aria-pressed tells assistive tech that motion is off.
+    const show = off => { b.setAttribute("aria-pressed", String(off)); b.textContent = off ? "Motion on" : "Motion off"; };
+    show(frame.dataset.motion === "off");
     b.addEventListener("click", () => {
       const off = frame.dataset.motion !== "off";
       if (off) frame.dataset.motion = "off"; else delete frame.dataset.motion;
-      b.setAttribute("aria-pressed", String(off));
+      show(off);
     });
   }
 })();

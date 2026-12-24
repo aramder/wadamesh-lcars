@@ -104,6 +104,26 @@ Setting up a fresh desktop:
 - WSL is only for the desktop simulator; the monitoring and flashing tools run in plain Windows Python and Git Bash.
 - Windows may name the port `COMn` differently after a replug into another USB socket; auto-detect by VID:PID handles it.
 
+## CI and releases
+
+Two workflows of the fork's own, beside upstream's manual `release.yml` (left alone, it publishes to wadamesh.com):
+
+- `lcars-ci.yml` builds `LilyGo_TDeck_lcars` and the stock `LilyGo_TDeck_companion_radio_touch` on every push to `lcars` and every pull request into it, and fails if either app image outgrows its 4,063,232-byte OTA slot (`tools/lcars/check_size.py`). The LCARS image is kept as a workflow artifact for 14 days.
+- `lcars-release.yml` runs on a tag `lcars-vMAJOR.MINOR.PATCH`. A suffix (`lcars-v1.1.0-rc.1`) makes a pre-release. It builds with the tag embedded (`FIRMWARE_RELEASE_TAG`, `FIRMWARE_VERSION`, `FIRMWARE_BUILD_DATE`; the About page shows it), creates the GitHub Release with the images, esptool commands and `SHA256SUMS.txt`, and for a full release publishes the browser flasher (`flasher/index.html`, ESP Web Tools) to GitHub Pages.
+
+Cutting a release:
+
+```bash
+git tag -a lcars-v1.0.0 -m "lcars-v1.0.0"   # optional notes: release-notes/lcars-v1.0.0.txt, one per line
+git push origin lcars-v1.0.0
+```
+
+- The flasher and the "keeping data" esptool command write bootloader (0x0), partition table (0x8000), boot_app0 (0xe000) and app (0x10000) separately, like `pio run -t upload`, so NVS at 0x9000 and the data partitions survive. The user ticks "Erase device" for a clean install. The `-merged.bin` asset always wipes them.
+- GitHub release downloads send no CORS headers, so the browser can't fetch them: the Pages site carries its own copy of the four parts beside `manifest.json`. Each full release replaces the site; older versions stay on the Releases page.
+- A tag without the `beta_` prefix reads as "no release number" to `firmwareReleaseN()`, and the update check and OTA are off under `WADA_LCARS`, so nothing compares an LCARS tag with upstream's `beta_N` releases.
+- One-time setup by the repository owner: Settings > Pages > Source: GitHub Actions; and Settings > Environments > github-pages > Deployment branches and tags: add the tag rule `lcars-v*` (by default only the default branch may deploy, so a tag-triggered deploy is refused).
+- Not yet run in GitHub Actions at the time of writing: the packaging steps were dry-run locally against a desktop build.
+
 ## Screenshots from the device
 
 1. With an SD card in, hold the status bar for 3 seconds. The firmware redraws the screen into a buffer and writes a 320x240 16-bit BMP to `/screenshots/` on the card.

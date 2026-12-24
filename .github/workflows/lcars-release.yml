@@ -1,0 +1,192 @@
+name: lcars-release
+
+# Cut a release by pushing a tag:
+#   git tag -a lcars-v1.0.0 -m "lcars-v1.0.0" && git push origin lcars-v1.0.0
+# Tags are lcars-vMAJOR.MINOR.PATCH; a suffix (lcars-v1.1.0-rc.1) makes a pre-release.
+#
+# What it does:
+#   1. builds LilyGo_TDeck_lcars in the cloud with the tag embedded, so the device's
+#      About page shows it, and fails if the app outgrows its OTA slot;
+#   2. creates the GitHub Release with the images, their offsets and SHA-256 sums;
+#   3. for a full release (no suffix), publishes the browser flasher (flasher/) with
+#      this build to GitHub Pages: plug the T-Deck in, open the page in Chrome or
+#      Edge, press Install.
+#
+# The flasher writes bootloader, partition table, boot_app0 and app separately, like
+# `pio run -t upload`, so settings, keys, contacts and chats survive unless the user
+# ticks "Erase device". The merged image is for esptool users and always wipes them.
+#
+# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+# Upstream's release.yml (manual, wadamesh.com) is left alone; this one is the fork's.
+
+on:
+  push:
+    tags: ['lcars-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to rebuild (e.g. lcars-v1.0.0)'
+        required: true
+
+permissions:
+  contents: write   # create the Release and upload its assets
+
+concurrency:
+  group: lcars-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - name: Resolve and check the tag
+        id: v
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          [ -z "$TAG" ] && TAG="${GITHUB_REF_NAME}"
+          if ! echo "$TAG" | grep -Eq '^lcars-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::tag '$TAG' is not lcars-vMAJOR.MINOR.PATCH[-suffix]"; exit 1
+          fi
+          PRE=false; echo "$TAG" | grep -Eq '^lcars-v[0-9]+\.[0-9]+\.[0-9]+-' && PRE=true
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRE" >> "$GITHUB_OUTPUT"
+          echo "Release $TAG (prerelease: $PRE)"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.v.outputs.tag }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            .pio/libdeps
+          key: pio-${{ runner.os }}-LilyGo_TDeck_lcars-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-${{ runner.os }}-LilyGo_TDeck_lcars-
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Build with the tag embedded (no baked Wi-Fi credentials)
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          unset WIFI_SSID WIFI_PWD
+          DATE="$(date -u '+%-d %b %Y')"
+          # The LCARS build keeps the update check and OTA off (FIRMWARE_OTA_ENV is
+          # emptied under WADA_LCARS), and a tag without the beta_ prefix reads as
+          # "no release number" to firmwareReleaseN(), so nothing compares it with
+          # upstream's beta_N releases.
+          export PLATFORMIO_BUILD_FLAGS="-DFIRMWARE_RELEASE_TAG='\"${TAG}\"' -DFIRMWARE_VERSION='\"${TAG}\"' -DFIRMWARE_BUILD_DATE='\"${DATE}\"'"
+          pio run -t mergebin -e LilyGo_TDeck_lcars
+
+      - name: Check the app fits its OTA slot
+        run: python3 tools/lcars/check_size.py .pio/build/LilyGo_TDeck_lcars/firmware.bin
+
+      - name: Collect images, flasher manifest and checksums
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          B=.pio/build/LilyGo_TDeck_lcars
+          A=~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin
+          mkdir -p dist site/firmware
+          cp "$B/bootloader.bin"        dist/bootloader.bin
+          cp "$B/partitions.bin"        dist/partitions.bin
+          cp "$A"                       dist/boot_app0.bin
+          cp "$B/firmware.bin"          "dist/wadamesh-lcars-tdeck-$TAG.bin"
+          cp "$B/firmware-merged.bin"   "dist/wadamesh-lcars-tdeck-$TAG-merged.bin"
+          # The flasher site: page, manifest and the four parts, same origin (GitHub
+          # release downloads send no CORS headers, so the browser can't fetch them).
+          cp flasher/index.html site/
+          cp dist/bootloader.bin dist/partitions.bin dist/boot_app0.bin site/firmware/
+          cp "$B/firmware.bin" site/firmware/firmware.bin
+          python3 - "$TAG" <<'EOF'
+          import json, sys
+          tag = sys.argv[1]
+          manifest = {
+              "name": "wadamesh-lcars for LilyGo T-Deck",
+              "version": tag,
+              "new_install_prompt_erase": True,
+              "builds": [{
+                  "chipFamily": "ESP32-S3",
+                  "parts": [
+                      {"path": "bootloader.bin", "offset": 0x0},
+                      {"path": "partitions.bin", "offset": 0x8000},
+                      {"path": "boot_app0.bin", "offset": 0xE000},
+                      {"path": "firmware.bin", "offset": 0x10000},
+                  ],
+              }],
+          }
+          json.dump(manifest, open("site/firmware/manifest.json", "w"), indent=2)
+          json.dump({"tag": tag}, open("site/firmware/version.json", "w"))
+          EOF
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -la dist site site/firmware
+
+      - name: Release notes
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          OWNER="${REPO%%/*}"; NAME="${REPO#*/}"
+          {
+            echo "LCARS-style skin for wadamesh on the LilyGo T-Deck and T-Deck Plus. Built by CI from \`${GITHUB_SHA}\`."
+            echo
+            echo "## Install"
+            echo
+            echo "**Easiest:** open https://${OWNER}.github.io/${NAME}/ in Chrome or Edge on a computer, plug the T-Deck in by USB-C, press **Install** and pick the port. Leave **Erase device** unticked to keep your settings, contacts and chats."
+            echo
+            echo "**esptool, keeping data** (what the web flasher does):"
+            echo '```'
+            echo "esptool --chip esp32s3 write_flash 0x0 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 wadamesh-lcars-tdeck-${TAG}.bin"
+            echo '```'
+            echo "**esptool, clean install** (wipes keys, contacts, chats and settings): \`esptool --chip esp32s3 write_flash 0x0 wadamesh-lcars-tdeck-${TAG}-merged.bin\`"
+            echo
+            echo "If the port doesn't show up, hold the trackball while pressing reset or switching on, then try again. Export a backup first (Settings > Backups > Export)."
+            echo
+            echo "Check downloads against \`SHA256SUMS.txt\`."
+            if [ -f "release-notes/$TAG.txt" ]; then echo; echo "## Changes"; echo; sed 's/^/- /' "release-notes/$TAG.txt"; fi
+          } > notes.md
+          cat notes.md
+
+      - name: Create or update the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+          PRE: ${{ steps.v.outputs.prerelease }}
+        run: |
+          FLAGS=""; [ "$PRE" = "true" ] && FLAGS="--prerelease"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" dist/* --title "wadamesh-lcars $TAG" --notes-file notes.md $FLAGS
+          fi
+
+      - name: Upload the flasher site
+        if: steps.v.outputs.prerelease == 'false'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  pages:
+    needs: build
+    if: needs.build.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

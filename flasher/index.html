@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wadamesh-lcars flasher</title>
+<!-- Deployed by .github/workflows/lcars-release.yml with firmware/ beside it. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet">
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+  :root { --orange: #ff9900; --butterscotch: #ff9966; --violet: #cc99ff; --blue: #9999ff; --black: #000; --text: #ffcc99; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--black); color: var(--text); font: 18px/1.5 Antonio, "Arial Narrow", sans-serif; letter-spacing: .02em; }
+  .frame { display: grid; grid-template-columns: 120px 1fr; min-height: 100vh; }
+  .rail { display: flex; flex-direction: column; gap: 6px; padding-top: 0; }
+  .rail .elbow { height: 90px; background: var(--orange); border-bottom-left-radius: 0; border-top-left-radius: 60px; }
+  .rail .block { flex: 0 0 64px; background: var(--violet); display: flex; align-items: flex-end; justify-content: flex-end; padding: 4px 10px; color: #000; font-size: 14px; }
+  .rail .block:nth-child(3) { background: var(--blue); }
+  .rail .block:nth-child(4) { background: var(--butterscotch); }
+  .rail .fill { flex: 1; background: var(--orange); border-bottom-left-radius: 60px; }
+  main { padding: 0 24px 40px 12px; max-width: 760px; }
+  .bar { height: 30px; background: var(--orange); margin: 0 0 24px -12px; border-radius: 0 15px 15px 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 18px; color: #000; font-size: 16px; }
+  h1 { font-size: 44px; line-height: 1; margin: 0 0 6px; color: var(--orange); text-transform: uppercase; font-weight: 700; }
+  h2 { color: var(--violet); text-transform: uppercase; font-size: 22px; margin: 28px 0 8px; }
+  .version { color: var(--blue); }
+  ol { padding-left: 22px; } li { margin: 6px 0; }
+  code { color: var(--butterscotch); }
+  a { color: var(--blue); }
+  esp-web-install-button { --esp-tools-button-color: var(--orange); --esp-tools-button-text-color: #000; --esp-tools-button-border-radius: 22px; }
+  .install { margin: 18px 0; }
+  .warn { border-left: 10px solid var(--butterscotch); padding: 6px 12px; }
+  footer { margin-top: 40px; font-size: 14px; color: #aa8866; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="rail" aria-hidden="true">
+    <div class="elbow"></div>
+    <div class="block">01-INSTALL</div>
+    <div class="block">02-USB</div>
+    <div class="block">03-T-DECK</div>
+    <div class="fill"></div>
+  </div>
+  <main>
+    <div class="bar">WADAMESH-LCARS</div>
+    <h1>Firmware installer</h1>
+    <div>LCARS-style skin for wadamesh on the LilyGo T-Deck and T-Deck Plus. Version <span class="version" id="ver">...</span></div>
+
+    <div class="install">
+      <esp-web-install-button manifest="firmware/manifest.json">
+        <span slot="unsupported">This browser can't talk to USB devices. Use Chrome or Edge on a computer.</span>
+        <span slot="not-allowed">The page must be opened over https.</span>
+      </esp-web-install-button>
+    </div>
+
+    <h2>How to install</h2>
+    <ol>
+      <li>Plug the T-Deck into this computer with a USB-C data cable and switch it on.</li>
+      <li>Press <b>Install</b> above and pick the port named <code>USB JTAG/serial debug unit</code> or <code>USB Serial Device</code>.</li>
+      <li>Leave <b>Erase device</b> unticked to keep your node, contacts, channels and chats. Tick it only for a clean start.</li>
+      <li>Wait for the install to finish (about a minute). The T-Deck restarts into the LCARS boot sequence.</li>
+    </ol>
+
+    <h2>If it doesn't connect</h2>
+    <ol>
+      <li>Switch the T-Deck off. Hold the trackball down, switch it on, then let go. The screen stays dark; that is download mode.</li>
+      <li>Press <b>Install</b> again. After it finishes, press the reset button or switch the T-Deck off and on.</li>
+    </ol>
+
+    <h2>Before you install</h2>
+    <p class="warn">Back up first: on the T-Deck, Settings &gt; Backups &gt; Export. The backup holds your node's private key, so keep it private. This page only talks to your device over USB; nothing is uploaded.</p>
+    <p>Images, checksums and esptool commands for each version are on the <a id="rel" href="#">releases page</a>.</p>
+
+    <footer>
+      wadamesh-lcars is a fan skin for wadamesh (GPL-3.0). LCARS and STAR TREK are trademarks of CBS Studios Inc.; this project is not affiliated with or endorsed by them.
+      Palette by TheLCARS.com, used with permission. Antonio font: SIL Open Font License 1.1.
+    </footer>
+  </main>
+</div>
+<script>
+  fetch("firmware/version.json").then(r => r.json()).then(v => { document.getElementById("ver").textContent = v.tag; }).catch(() => {});
+  // owner.github.io/repo/ -> github.com/owner/repo/releases
+  const owner = location.hostname.split(".")[0], repo = location.pathname.split("/")[1];
+  if (location.hostname.endsWith("github.io") && repo) document.getElementById("rel").href = `https://github.com/${owner}/${repo}/releases`;
+</script>
+</body>
+</html>

@@ -4905,8 +4905,17 @@ static void r8ResizeContentBelowStatusBar(lv_coord_t top) {
   lv_obj_set_size(g_lv.tabview, lv_disp_get_hor_res(nullptr),
                   lv_disp_get_ver_res(nullptr) - top);
   if (g_lv.dm.list_cont) {
+#if defined(WADA_LCARS)
+    // The inbox list starts below its header row (makeChatList's list_y). Sized to the
+    // whole tab, its foot ran that far past the screen: the last rows could not be
+    // scrolled into view, and a list only that much taller than the screen did not
+    // scroll at all.
+    lv_obj_set_size(g_lv.dm.list_cont, tabContentW(),
+                    lv_disp_get_ver_res(nullptr) - top - TABBAR_H - lv_obj_get_style_y(g_lv.dm.list_cont, LV_PART_MAIN));
+#else
     lv_obj_set_size(g_lv.dm.list_cont, tabContentW(),
                     lv_disp_get_ver_res(nullptr) - top - TABBAR_H);
+#endif
   }
 }
 #endif

@@ -66,7 +66,7 @@ const DemoMsg k_history[] = {
   {"Data", true,  nullptr, "Thanks, Data. And the other 1.8?", 0, 0, 0},
   {"Data", false, nullptr, "Commander Riker's node. It has been on Do Not Disturb since we reached Risa.", 0, 7, -66},
   {"Data", true,  nullptr, "Of course it has.", 0, 0, 0},
-  {"Data", false, nullptr, "I do not understand why that is amusing.", 0, 9, -61},
+  {"Data", false, nullptr, "Correct. His node has gone quiet on 94.3 percent of shore leaves.", 0, 9, -61},
   {"Geordi", false, nullptr, "Rerouted the relay through the main deflector. Range is up 40 percent.", 2, 2, -98},
   {"Geordi", true,  nullptr, "Is there anything you can't fix with the deflector?", 2, 0, 0},
   {"Geordi", false, nullptr, "Not yet. Ping me once Starbase 74 picks you up.", 2, 1, -101},
